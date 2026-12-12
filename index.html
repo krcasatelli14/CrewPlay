@@ -1647,26 +1647,22 @@
         ctx.drawImage(sprite, x, y, lw, lh);
       }
 
-      // Helper to render a spinning wheel with spokes and metallic hub
       function drawSpinningWheel(ctx, cx, cy, radius, angle, rimColor = '#fbbf24', tireColor = '#1e293b') {
         ctx.save();
         ctx.translate(cx, cy);
         ctx.rotate(angle);
 
-        // Outer tire / roller ring
         ctx.fillStyle = tireColor;
         ctx.beginPath();
         ctx.arc(0, 0, radius, 0, Math.PI * 2);
         ctx.fill();
 
-        // Inner colored rim
         ctx.strokeStyle = rimColor;
         ctx.lineWidth = Math.max(0.8, radius * 0.28);
         ctx.beginPath();
         ctx.arc(0, 0, radius * 0.65, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Rotating spokes so spin is clearly visible
         ctx.strokeStyle = '#ffffff';
         ctx.lineWidth = Math.max(0.65, radius * 0.22);
         for (let s = 0; s < 3; s++) {
@@ -1677,7 +1673,6 @@
           ctx.stroke();
         }
 
-        // Center axle pin
         ctx.fillStyle = '#0f172a';
         ctx.beginPath();
         ctx.arc(0, 0, radius * 0.22, 0, Math.PI * 2);
@@ -1686,31 +1681,26 @@
         ctx.restore();
       }
 
-      // Helper to render the toy train with animated spinning wheels
       function drawSpinningTrainToy(ctx, x, y, wheelAngle) {
         ctx.save();
         ctx.translate(x, y);
 
-        // Smokestack & cabin
         ctx.fillStyle = '#991b1b';
         ctx.fillRect(3.2, 2.2, 2.2, 2.4);
         ctx.fillStyle = '#fbbf24';
         ctx.fillRect(2.8, 1.7, 3.0, 0.8);
 
-        // Main locomotive boiler & cab
         ctx.fillStyle = '#dc2626';
         ctx.beginPath();
         ctx.roundRect(2, 4, 10, 5, 1.2);
         ctx.fill();
         ctx.fillRect(8, 2, 4, 3);
 
-        // Cab window & gold stripe
         ctx.fillStyle = '#bae6fd';
         ctx.fillRect(9, 2.8, 2, 1.6);
         ctx.fillStyle = '#fbbf24';
         ctx.fillRect(2.4, 6.2, 9.2, 0.9);
 
-        // Connecting rod between wheels
         const rodY = 9.7 + Math.sin(wheelAngle) * 0.45;
         const rodX = Math.cos(wheelAngle) * 0.55;
         ctx.strokeStyle = '#e2e8f0';
@@ -1720,7 +1710,6 @@
         ctx.lineTo(9.7 + rodX, rodY);
         ctx.stroke();
 
-        // Spinning front & rear train wheels
         drawSpinningWheel(ctx, 4.3, 9.7, 2.0, wheelAngle, '#fbbf24', '#b91c1c');
         drawSpinningWheel(ctx, 9.7, 9.7, 2.0, wheelAngle, '#fbbf24', '#b91c1c');
 
@@ -2053,7 +2042,7 @@
         }
       }
 
-      /* 11 MINI-GAMES */
+      /* 11 MINI-GAMES WITH PROGRESSIVE DIFFICULTY OVER TIME */
       class ReindeerFlightGame {
         constructor(arcade) { this.arcade = arcade; this.id = 'reindeer'; this.title = 'REINDEER FLIGHT'; this.isSimultaneous2P = true; }
         getIntroInfo(is2P) {
@@ -2062,7 +2051,7 @@
             : { desc: 'Guide Rudolph through candy-cane gates! Score +1 for every candy-cane gate you fly through as speed & tightness escalate!', controls: 'SPACE / UP / TAP SCREEN' };
         }
         init(W, H, is2P = false) {
-          this.W = W; this.H = H; this.is2P = is2P; this.level = 1; this.scrollX = 0;
+          this.W = W; this.H = H; this.is2P = is2P; this.level = 1; this.scrollX = 0; this.elapsed = 0;
           this.p1 = { x: 52, y: H / 2 - 14, w: 24, h: 16, vy: 0, score: 0, alive: true };
           this.p2 = { x: 84, y: H / 2 + 6, w: 24, h: 16, vy: 0, score: 0, alive: is2P };
           this.pillars = []; this.popups = []; this.spawnTimer = 0.45;
@@ -2083,7 +2072,14 @@
         flapP2() { if (this.p2.alive) { this.p2.vy = -172; this.arcade.audio.playFlap(); } }
         update(dt, W, H) {
           this.W = W; this.H = H;
-          const speed = Math.min(185, 84 + (this.level - 1) * 10);
+          this.elapsed += dt;
+          const totalGates = Math.max(this.p1.score, this.p2.score);
+          const timeLevel = 1 + Math.floor(this.elapsed / 12);
+          const gateLevel = 1 + Math.floor(totalGates / 3);
+          const nextLvl = Math.max(this.level, timeLevel, gateLevel);
+          if (nextLvl > this.level) { this.level = nextLvl; this.arcade.audio.playLevelUp(); }
+
+          const speed = Math.min(235, 88 + (this.level - 1) * 14 + this.elapsed * 1.4);
           this.scrollX += speed * dt;
           if (this.p1.alive) {
             this.p1.vy += 430 * dt; this.p1.y += this.p1.vy * dt;
@@ -2102,14 +2098,26 @@
           }
           this.spawnTimer -= dt;
           if (this.spawnTimer <= 0) {
-            const gapH = Math.max(58, 92 - (this.level - 1) * 3.5);
-            const gapY = 22 + Math.random() * Math.max(10, H - 44 - gapH);
-            this.pillars.push({ x: W + 18, w: 18, gapY, gapH, p1Scored: false, p2Scored: false, flashTimer: 0 });
-            this.spawnTimer = Math.max(1.25, 2.0 - (this.level - 1) * 0.08);
+            const gapH = Math.max(46, 92 - (this.level - 1) * 5.2 - this.elapsed * 0.35);
+            const margin = 22 + (this.level >= 2 ? Math.min(22, (this.level - 1) * 4) : 0);
+            const gapY = margin + Math.random() * Math.max(10, H - margin * 2 - gapH);
+            const oscAmp = this.level >= 2 ? Math.min(25, (this.level - 1) * 4.5) : 0;
+            const oscSpeed = this.level >= 2 ? Math.min(3.8, 1.3 + (this.level - 2) * 0.35) : 0;
+            this.pillars.push({
+              x: W + 18, w: 18, baseGapY: gapY, gapY, gapH,
+              oscAmp, oscSpeed, oscPhase: Math.random() * Math.PI * 2,
+              p1Scored: false, p2Scored: false, flashTimer: 0
+            });
+            this.spawnTimer = Math.max(0.95, 1.95 - (this.level - 1) * 0.12 - this.elapsed * 0.008);
           }
           for (let i = this.pillars.length - 1; i >= 0; i--) {
             const p = this.pillars[i];
             p.x -= speed * dt;
+            if (p.oscAmp > 0) {
+              p.oscPhase += p.oscSpeed * dt;
+              const rawY = p.baseGapY + Math.sin(p.oscPhase) * p.oscAmp;
+              p.gapY = Math.max(16, Math.min(H - 26 - p.gapH, rawY));
+            }
             if (p.flashTimer > 0) p.flashTimer -= dt;
             if (this.p1.alive) {
               const inX = this.p1.x + 4 < p.x + p.w && this.p1.x + this.p1.w - 3 > p.x;
@@ -2127,8 +2135,6 @@
                 this.popups.push({ text: 'P2 +1', x: this.p2.x + 10, y: this.p2.y - 8, life: 0.65, color: '#a2d2ff' });
               }
             }
-            const newLevel = 1 + Math.floor(Math.max(this.p1.score, this.p2.score) / 4);
-            if (newLevel > this.level) { this.level = newLevel; this.arcade.audio.playLevelUp(); }
             if (p.x + p.w < -24) this.pillars.splice(i, 1);
           }
           for (let i = this.popups.length - 1; i >= 0; i--) {
@@ -2177,7 +2183,7 @@
         }
         init(W, H, is2P = false) {
           this.W = W; this.H = H; this.is2P = is2P; this.score = 0; this.p2Score = 0; this.lives = 5; this.level = 1;
-          this.deliveries = 0; this.combo = 0; this.wind = 0; this.windTimer = 3.5;
+          this.deliveries = 0; this.combo = 0; this.wind = 0; this.windTimer = 3.5; this.elapsed = 0;
           this.sleigh1 = { x: 24, y: 22, w: 26, h: 14, vx: 92, dir: 1 };
           this.sleigh2 = { x: W - 52, y: 40, w: 26, h: 14, vx: 100, dir: -1 };
           this.presents = []; this.houses = []; this.clouds = []; this.popups = [];
@@ -2213,31 +2219,32 @@
         }
         update(dt, W, H) {
           this.W = W; this.H = H;
-          const newLevel = 1 + Math.floor(this.deliveries / 4);
+          this.elapsed += dt;
+          const newLevel = Math.max(this.level, 1 + Math.floor(this.deliveries / 3), 1 + Math.floor(this.elapsed / 14));
           if (newLevel > this.level) { this.level = newLevel; this.arcade.audio.playLevelUp(); }
           this.windTimer -= dt;
           if (this.windTimer <= 0) {
-            this.windTimer = Math.max(2.6, 5.2 - this.level * 0.35);
-            const maxWind = Math.min(72, 14 + this.level * 9);
-            this.wind = (Math.random() > 0.5 ? 1 : -1) * Math.round(maxWind * (0.5 + Math.random() * 0.5));
+            this.windTimer = Math.max(1.8, 4.4 - this.level * 0.42);
+            const maxWind = Math.min(98, 22 + this.level * 13);
+            this.wind = (Math.random() > 0.5 ? 1 : -1) * Math.round(maxWind * (0.6 + Math.random() * 0.4));
           }
           const moveSleigh = (sl, baseSpd) => {
-            sl.vx = Math.min(210, baseSpd + (this.level - 1) * 14);
+            sl.vx = Math.min(250, baseSpd + (this.level - 1) * 18 + this.elapsed * 1.1);
             sl.x += sl.vx * sl.dir * dt;
             if (sl.x <= 6) { sl.x = 6; sl.dir = 1; } else if (sl.x + sl.w >= W - 6) { sl.x = W - 6 - sl.w; sl.dir = -1; }
           };
-          moveSleigh(this.sleigh1, 92);
-          if (this.is2P) moveSleigh(this.sleigh2, 102);
+          moveSleigh(this.sleigh1, 95);
+          if (this.is2P) moveSleigh(this.sleigh2, 105);
           for (const h of this.houses) {
             if (!h.lit) { h.cooldown -= dt; if (h.cooldown <= 0) { h.lit = true; h.isGolden = Math.random() < 0.25; } }
             if (this.level >= 2) {
-              h.chimOffset += h.chimDir * Math.min(28, (this.level - 1) * 5.5) * dt;
+              h.chimOffset += h.chimDir * Math.min(44, (this.level - 1) * 8.5) * dt;
               if (h.chimOffset <= 4) { h.chimOffset = 4; h.chimDir = 1; } else if (h.chimOffset + h.chimW >= h.w - 4) { h.chimOffset = h.w - 4 - h.chimW; h.chimDir = -1; }
             }
           }
           for (let i = this.presents.length - 1; i >= 0; i--) {
             const p = this.presents[i];
-            p.vy += (175 + this.level * 6) * dt; p.vx += this.wind * 0.92 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+            p.vy += (180 + this.level * 11) * dt; p.vx += this.wind * 1.05 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
             let resolved = false;
             for (const h of this.houses) {
               const chimX = h.x + Math.round(h.chimOffset); const chimY = h.y - h.chimH;
@@ -2245,7 +2252,7 @@
                 this.deliveries++; this.combo++;
                 const pts = (h.isGolden ? 100 : 50) * Math.min(5, this.combo);
                 if (p.owner === 2) this.p2Score += pts; else this.score += pts;
-                h.lit = false; h.cooldown = 1.8; this.arcade.audio.playScore(this.combo);
+                h.lit = false; h.cooldown = Math.max(0.95, 1.85 - (this.level - 1) * 0.14); this.arcade.audio.playScore(this.combo);
                 this.popups.push({ text: `+${pts}`, x: chimX + 7, y: chimY - 5, life: 0.75, color: '#ffd166' });
                 resolved = true; break;
               }
@@ -2294,7 +2301,7 @@
             : { desc: 'Catch gingerbread & sugar cookies while dodging icicles & burnt coal!', controls: 'LEFT / RIGHT ARROWS OR DRAG' };
         }
         init(W, H, is2P = false) {
-          this.W = W; this.H = H; this.is2P = is2P; this.score = 0; this.p2Score = 0; this.lives = 4; this.level = 1; this.caught = 0;
+          this.W = W; this.H = H; this.is2P = is2P; this.score = 0; this.p2Score = 0; this.lives = 4; this.level = 1; this.caught = 0; this.elapsed = 0;
           this.p1 = { x: is2P ? W * 0.25 - 18 : W / 2 - 20, y: H - 22, w: 36, h: 7, dir: 0 };
           this.p2 = { x: W * 0.75 - 18, y: H - 22, w: 36, h: 7, dir: 0 };
           this.items = []; this.popups = []; this.spawnTimer = 0.35;
@@ -2319,16 +2326,24 @@
         onPointerMove(lx) { if (!this.is2P) this.p1.x = Math.max(8, Math.min(this.W - this.p1.w - 8, lx - this.p1.w / 2)); }
         update(dt, W, H) {
           this.W = W; this.H = H;
-          this.level = 1 + Math.floor(this.caught / 7);
-          const spd = 200 + (this.level - 1) * 10;
+          this.elapsed += dt;
+          const prevLevel = this.level;
+          this.level = Math.max(this.level, 1 + Math.floor(this.caught / 5), 1 + Math.floor(this.elapsed / 11));
+          if (this.level > prevLevel) this.arcade.audio.playLevelUp();
+          const spd = Math.min(275, 205 + (this.level - 1) * 12);
           this.p1.x = Math.max(8, Math.min(W - this.p1.w - 8, this.p1.x + this.p1.dir * spd * dt));
           if (this.is2P) this.p2.x = Math.max(8, Math.min(W - this.p2.w - 8, this.p2.x + this.p2.dir * spd * dt));
           this.spawnTimer -= dt;
           if (this.spawnTimer <= 0) {
             const roll = Math.random();
-            const type = roll < 0.36 ? 'ginger' : roll < 0.66 ? 'sugar' : roll < 0.84 ? 'icicle' : 'coal';
-            this.items.push({ type, x: 16 + Math.random() * (W - 36), y: 16, w: 11, h: 10, vy: 68 + (this.level - 1) * 12 });
-            this.spawnTimer = Math.max(0.3, 0.85 - (this.level - 1) * 0.08);
+            const hazardChance = Math.min(0.55, 0.30 + (this.level - 1) * 0.045);
+            const cookieCutoff = 1 - hazardChance;
+            const gingerCutoff = cookieCutoff * 0.56;
+            const icicleCutoff = cookieCutoff + hazardChance * 0.54;
+            const type = roll < gingerCutoff ? 'ginger' : roll < cookieCutoff ? 'sugar' : roll < icicleCutoff ? 'icicle' : 'coal';
+            const fallSpeed = Math.min(235, 72 + (this.level - 1) * 16 + this.elapsed * 1.3 + Math.random() * (14 + this.level * 3));
+            this.items.push({ type, x: 16 + Math.random() * (W - 36), y: 16, w: 11, h: 10, vy: fallSpeed });
+            this.spawnTimer = Math.max(0.18, 0.80 - (this.level - 1) * 0.085 - this.elapsed * 0.005);
           }
           for (let i = this.items.length - 1; i >= 0; i--) {
             const it = this.items[i]; it.y += it.vy * dt;
@@ -2365,7 +2380,7 @@
         constructor(arcade) { this.arcade = arcade; this.id = 'slalom'; this.title = 'SLEIGH SLALOM'; this.isSimultaneous2P = true; }
         getIntroInfo() { return { desc: 'Carve downhill through slalom gates, grab hot cocoa shields, and dodge pine trees & boulders!', controls: 'LEFT / RIGHT ARROWS OR BUTTONS' }; }
         init(W, H, is2P = false) {
-          this.W = W; this.H = H; this.is2P = is2P; this.level = 1;
+          this.W = W; this.H = H; this.is2P = is2P; this.level = 1; this.elapsed = 0;
           this.p1 = { x: is2P ? W * 0.35 - 6 : W / 2 - 6, y: 42, w: 12, h: 10, dir: 0, shield: 0, score: 0, alive: true };
           this.p2 = { x: W * 0.65 - 6, y: 42, w: 12, h: 10, dir: 0, shield: 0, score: 0, alive: is2P };
           this.objects = []; this.gates = []; this.spawnTimer = 0.4; this.gateTimer = 2.0;
@@ -2381,15 +2396,28 @@
         onKeyUp() { this.p1.dir = 0; this.p2.dir = 0; }
         update(dt, W, H) {
           this.W = W; this.H = H;
-          this.level = 1 + Math.floor(Math.max(this.p1.score, this.p2.score) / 250);
-          const speed = Math.min(220, 92 + (this.level - 1) * 14);
-          if (this.p1.alive) { this.p1.score += dt * 16; this.p1.x = Math.max(10, Math.min(W - 22, this.p1.x + this.p1.dir * 168 * dt)); }
-          if (this.p2.alive) { this.p2.score += dt * 16; this.p2.x = Math.max(10, Math.min(W - 22, this.p2.x + this.p2.dir * 168 * dt)); }
+          this.elapsed += dt;
+          const topScore = Math.max(this.p1.score, this.p2.score);
+          const prevLevel = this.level;
+          this.level = Math.max(this.level, 1 + Math.floor(topScore / 180), 1 + Math.floor(this.elapsed / 10));
+          if (this.level > prevLevel) this.arcade.audio.playLevelUp();
+          const speed = Math.min(275, 96 + (this.level - 1) * 18 + this.elapsed * 2.2);
+          const steerSpd = Math.min(225, 168 + (this.level - 1) * 8);
+          if (this.p1.alive) { this.p1.score += dt * (16 + this.level * 2); this.p1.x = Math.max(10, Math.min(W - 22, this.p1.x + this.p1.dir * steerSpd * dt)); }
+          if (this.p2.alive) { this.p2.score += dt * (16 + this.level * 2); this.p2.x = Math.max(10, Math.min(W - 22, this.p2.x + this.p2.dir * steerSpd * dt)); }
           this.spawnTimer -= dt;
           if (this.spawnTimer <= 0) {
             const roll = Math.random();
-            this.objects.push({ type: roll < 0.56 ? 'tree' : roll < 0.86 ? 'boulder' : 'cocoa', x: 14 + Math.random() * (W - 36), y: H + 14, w: 12, h: 12 });
-            this.spawnTimer = Math.max(0.24, 0.55 - (this.level - 1) * 0.04);
+            const cocoaChance = Math.max(0.05, 0.16 - (this.level - 1) * 0.018);
+            const boulderCutoff = 1 - cocoaChance;
+            const treeCutoff = boulderCutoff * 0.62;
+            const type = roll < treeCutoff ? 'tree' : roll < boulderCutoff ? 'boulder' : 'cocoa';
+            this.objects.push({ type, x: 14 + Math.random() * (W - 36), y: H + 14, w: 12, h: 12 });
+            if (this.level >= 3 && Math.random() < Math.min(0.65, (this.level - 2) * 0.14)) {
+              const secondType = Math.random() < 0.65 ? 'tree' : 'boulder';
+              this.objects.push({ type: secondType, x: 14 + Math.random() * (W - 36), y: H + 26, w: 12, h: 12 });
+            }
+            this.spawnTimer = Math.max(0.15, 0.52 - (this.level - 1) * 0.048 - this.elapsed * 0.003);
           }
           for (let i = this.objects.length - 1; i >= 0; i--) {
             const obj = this.objects[i]; obj.y -= speed * dt;
@@ -2441,8 +2469,8 @@
           this.sorted = 0;
           this.combo = 0;
           this.beltOffset = 0;
+          this.elapsed = 0;
 
-          // Strictly 4 solid colors on the wheel: Red, Blue, Green, White
           this.slices = [
             { type: 'red',   name: 'RED',   fill: '#ef4444', activeFill: '#f87171', accent: '#fca5a5' },
             { type: 'blue',  name: 'BLUE',  fill: '#3b82f6', activeFill: '#60a5fa', accent: '#93c5fd' },
@@ -2450,8 +2478,6 @@
             { type: 'white', name: 'WHITE', fill: '#f8fafc', activeFill: '#ffffff', accent: '#ffffff' }
           ];
 
-          // Step-indexed wheel: turns 90 degrees per click and locks firmly on each slice
-          // Pointer is on the LEFT (9 o'clock = Math.PI), so slice 0 centered at Math.PI starts at 3*Math.PI/4
           this.stepIndex = 0;
           this.baseAngleOffset = (3 * Math.PI) / 4;
           this.wheelAngle = this.baseAngleOffset;
@@ -2460,7 +2486,6 @@
           this.wheelFlash = 0;
           this.wheelFlashColor = '#ffd166';
 
-          // Present boxes riding the left conveyor belt toward the 4-color wheel
           this.presents = [];
           this.spawnTimer = 0.15;
           this.spawnPresent();
@@ -2517,8 +2542,9 @@
             type: chosen,
             x: -20
           });
-          // Intervals tighten as level climbs so higher levels become more challenging
-          this.spawnTimer = Math.max(1.15, 2.55 - (this.level - 1) * 0.18);
+          // Relaxed spacing during Level 1 warm-up, then smoothly tighten as levels rise
+          const rampLevels = Math.max(0, this.level - 1);
+          this.spawnTimer = Math.max(1.05, 2.4 - rampLevels * 0.22);
         }
         spawnSparkles(x, y, color) {
           for (let i = 0; i < 14; i++) {
@@ -2544,8 +2570,16 @@
         update(dt, W, H) {
           this.W = W;
           this.H = H;
+          this.elapsed += dt;
 
-          // Ease smoothly to the exact 90-degree step and stop cleanly
+          // Keep a 12-second warm-up grace period before time-based level advancement kicks in
+          const postWarmupTime = Math.max(0, this.elapsed - 12);
+          const timeLvl = 1 + Math.floor(postWarmupTime / 14);
+          if (timeLvl > this.level) {
+            this.level = timeLvl;
+            this.arcade.audio.playLevelUp();
+          }
+
           const diff = this.targetWheelAngle - this.wheelAngle;
           if (Math.abs(diff) > 0.002) {
             this.wheelAngle += diff * Math.min(1, dt * 24);
@@ -2563,19 +2597,21 @@
           const { cy, beltEndX } = this.getWheelGeometry(W, H);
           const curIdx = this.getSelectedSliceIndex();
 
-          // Conveyor belt accelerates automatically as you match more presents
-          const beltSpeed = Math.min(165, 38 + (this.level - 1) * 11);
+          // Comfortable starting speed (42 px/s) during warm-up, accelerating steadily from Level 2+
+          const rampLevels = Math.max(0, this.level - 1);
+          const postWarmupMatches = Math.max(0, this.sorted - 4);
+          const beltSpeed = Math.min(175, 42 + rampLevels * 12 + postWarmupMatches * 1.4 + postWarmupTime * 0.65);
           this.beltOffset = (this.beltOffset + beltSpeed * dt) % 16;
 
           this.spawnTimer -= dt;
           if (this.spawnTimer <= 0 || this.presents.length === 0) {
             const last = this.presents[this.presents.length - 1];
-            if (!last || last.x > 46) {
+            const minGap = Math.max(36, 48 - rampLevels * 2);
+            if (!last || last.x > minGap) {
               this.spawnPresent();
             }
           }
 
-          // Advance presents horizontally from the left belt into the wheel's left entry
           for (let i = this.presents.length - 1; i >= 0; i--) {
             const box = this.presents[i];
             box.x += beltSpeed * dt;
@@ -2591,8 +2627,8 @@
                 const pts = (40 + (this.level - 1) * 10) * Math.min(4, this.combo);
                 this.score += pts;
 
-                // Level advances every 5 matched presents, making the conveyor faster
-                const newLvl = 1 + Math.floor(this.sorted / 5);
+                // Level up every 5 matches so the first 4 presents stay relaxed for learning
+                const newLvl = Math.max(this.level, 1 + Math.floor(this.sorted / 5));
                 if (newLvl > this.level) {
                   this.level = newLvl;
                   this.arcade.audio.playLevelUp();
@@ -2656,7 +2692,6 @@
           this.arcade.updateHUD(this.score, '♥'.repeat(Math.max(0, this.lives)) || '0', 'LIVES', this.level);
         }
         draw(ctx, W, H) {
-          // Warm North Pole Workshop backdrop
           const bgGrad = ctx.createLinearGradient(0, 0, 0, H);
           bgGrad.addColorStop(0, '#1e1035');
           bgGrad.addColorStop(0.55, '#2b1512');
@@ -2669,19 +2704,16 @@
           const sliceArc = (Math.PI * 2) / sliceCount;
           const selectedIdx = this.getSelectedSliceIndex();
 
-          // Horizontal conveyor belt coming straight from the left edge (x = 0) into the wheel
           const beltTop = cy + 6;
           const beltH = 22;
           const beltW = Math.max(40, beltEndX + 2);
 
-          // Support legs under the conveyor belt
           ctx.fillStyle = '#334155';
           ctx.fillRect(24, beltTop + beltH, 8, H - (beltTop + beltH));
           if (beltW > 110) {
             ctx.fillRect(beltW - 32, beltTop + beltH, 8, H - (beltTop + beltH));
           }
 
-          // Conveyor belt housing flush with left edge
           ctx.fillStyle = '#1e293b';
           ctx.beginPath();
           ctx.roundRect(-8, beltTop, beltW + 8, beltH, [0, 11, 11, 0]);
@@ -2690,7 +2722,6 @@
           ctx.lineWidth = 1.6;
           ctx.stroke();
 
-          // Moving top belt track & golden chevrons moving left-to-right
           ctx.fillStyle = '#0f172a';
           ctx.fillRect(0, beltTop + 2, beltW - 4, 4);
           ctx.fillStyle = '#fbbf24';
@@ -2698,13 +2729,11 @@
             ctx.fillRect(tx, beltTop + 2.5, 7, 2.5);
           }
 
-          // Spinning conveyor rollers inside the belt housing
           const rollerAngle = (this.beltOffset / 16) * Math.PI * 2;
           for (let rx = 18; rx <= beltW - 10; rx += 32) {
             drawSpinningWheel(ctx, rx, beltTop + beltH / 2 + 1, 6.2, rollerAngle, '#38bdf8', '#0f172a');
           }
 
-          // Clean HUD status pill showing matched count & active wheel color
           const activeSlice = this.slices[selectedIdx];
           ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
           ctx.beginPath();
@@ -2721,7 +2750,6 @@
           ctx.fillStyle = activeSlice ? activeSlice.accent : '#ffffff';
           ctx.fillText(`WHEEL: ${activeSlice ? activeSlice.name : ''}`, 20, 38);
 
-          // Color Wheel base shadow & outer metallic bezel on the right
           ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
           ctx.beginPath();
           ctx.arc(cx, cy + 4, wheelR + 7, 0, Math.PI * 2);
@@ -2745,7 +2773,6 @@
           ctx.arc(cx, cy, wheelR + 6, 0, Math.PI * 2);
           ctx.stroke();
 
-          // Draw 4-color Wheel: strictly Red, Blue, Green, White solid quadrants and nothing else
           ctx.save();
           ctx.translate(cx, cy);
           ctx.rotate(this.wheelAngle);
@@ -2763,7 +2790,6 @@
             ctx.closePath();
             ctx.fill();
 
-            // Clean divider line between the four colors
             ctx.strokeStyle = '#0f172a';
             ctx.lineWidth = 2;
             ctx.beginPath();
@@ -2772,7 +2798,6 @@
             ctx.stroke();
           }
 
-          // Center hub cap
           ctx.fillStyle = '#0f172a';
           ctx.beginPath();
           ctx.arc(0, 0, 12, 0, Math.PI * 2);
@@ -2783,7 +2808,6 @@
 
           ctx.restore();
 
-          // Left-side receiving pointer facing the conveyor belt
           ctx.save();
           ctx.translate(cx - wheelR - 7, cy);
           const tilt = -this.clapperKick * 0.28;
@@ -2800,12 +2824,10 @@
           ctx.stroke();
           ctx.restore();
 
-          // Draw all Red, Blue, Green, and White present boxes riding the left conveyor belt
           for (const box of this.presents) {
             this.drawPresentBox(ctx, box.type, box.x, beltTop - 14, 18, 15);
           }
 
-          // Sparkles & popups
           for (const sp of this.sparkles) {
             ctx.fillStyle = sp.color;
             ctx.beginPath();
@@ -2832,7 +2854,6 @@
           ctx.save();
           ctx.translate(x, y);
 
-          // Main present box body
           ctx.fillStyle = p.box;
           ctx.beginPath();
           ctx.roundRect(1, 4, w - 2, h - 4, 1.8);
@@ -2841,21 +2862,18 @@
           ctx.lineWidth = 0.9;
           ctx.stroke();
 
-          // Present lid overhang
           ctx.fillStyle = p.lid;
           ctx.beginPath();
           ctx.roundRect(0, 2.5, w, 3.2, 1.2);
           ctx.fill();
           ctx.stroke();
 
-          // Vertical & horizontal ribbons
           ctx.fillStyle = p.ribbon;
           const midX = w / 2;
           const midY = 4 + (h - 4) / 2;
           ctx.fillRect(midX - 1.4, 2.5, 2.8, h - 2.5);
           ctx.fillRect(1, midY - 1.2, w - 2, 2.4);
 
-          // Two-loop bow on top of the lid
           ctx.strokeStyle = p.ribbon;
           ctx.lineWidth = 1.4;
           ctx.beginPath();
@@ -2890,21 +2908,36 @@
           const h = this.holes[idx];
           if (!h || !h.occ) return;
           if (h.occ === 'gremlin') {
-            this.hits++; this.score += 50; this.level = 1 + Math.floor(this.hits / 6);
-            this.arcade.audio.playScore(2);
+            this.hits++; this.score += 50;
+            const newLvl = Math.max(this.level, 1 + Math.floor(this.hits / 5));
+            if (newLvl > this.level) { this.level = newLvl; this.arcade.audio.playLevelUp(); }
+            else this.arcade.audio.playScore(2);
           } else {
             this.score = Math.max(0, this.score - 40); this.arcade.audio.playHit();
           }
-          h.occ = null; h.timer = 0.5;
+          h.occ = null; h.timer = Math.max(0.22, 0.5 - (this.level - 1) * 0.04);
         }
         update(dt, W, H) {
           this.W = W; this.H = H; this.timeLeft -= dt;
           if (this.timeLeft <= 0) { this.arcade.endMiniGame(this.score); return; }
+          const elapsed = 40 - this.timeLeft;
+          const timeLvl = 1 + Math.floor(elapsed / 8);
+          if (timeLvl > this.level) { this.level = timeLvl; this.arcade.audio.playLevelUp(); }
+          const activeTargets = this.holes.filter(h => h.occ !== null).length;
+          const maxSimultaneous = Math.min(5, 1 + Math.floor(this.level / 2));
           for (const h of this.holes) {
             h.timer -= dt;
             if (h.timer <= 0) {
-              if (h.occ) { h.occ = null; h.timer = 0.6 + Math.random(); }
-              else { h.occ = Math.random() < 0.75 ? 'gremlin' : 'reindeer'; h.timer = Math.max(0.55, 1.3 - this.level * 0.1); }
+              if (h.occ) {
+                h.occ = null;
+                h.timer = Math.max(0.25, 0.72 - (this.level - 1) * 0.06) + Math.random() * 0.4;
+              } else if (activeTargets < maxSimultaneous) {
+                const decoyChance = Math.min(0.42, 0.22 + (this.level - 1) * 0.03);
+                h.occ = Math.random() >= decoyChance ? 'gremlin' : 'reindeer';
+                h.timer = Math.max(0.36, 1.25 - (this.level - 1) * 0.13);
+              } else {
+                h.timer = 0.22 + Math.random() * 0.28;
+              }
             }
           }
           this.arcade.updateHUD(this.score, `${Math.ceil(this.timeLeft)}S`, 'TIME', this.level);
@@ -2926,12 +2959,18 @@
         constructor(arcade) { this.arcade = arcade; this.id = 'ornament'; this.title = 'CAROL LIGHTS'; this.isSimultaneous2P = false; }
         getIntroInfo() { return { desc: 'Watch & listen to the musical ornaments light up, then repeat the melody!', controls: 'TAP ORNAMENTS OR KEYS 1 - 6' }; }
         init(W, H) {
-          this.W = W; this.H = H; this.score = 0; this.round = 1; this.seq = []; this.pIdx = 0; this.phase = 'WATCH'; this.lit = -1; this.cursor = 0; this.timer = 0.5;
+          this.W = W; this.H = H; this.score = 0; this.round = 1; this.seq = []; this.pIdx = 0; this.phase = 'WATCH'; this.lit = -1; this.cursor = 0; this.timer = 0.5; this.inputTimer = 0;
           this.freqs = [523.25, 587.33, 659.25, 698.46, 783.99, 880.0];
           this.colors = ['#e63946', '#2ec4b6', '#ffd166', '#4ea8de', '#9b5de5', '#f77f00'];
           this.nextRound();
         }
-        nextRound() { this.seq.push(Math.floor(Math.random() * 6)); this.phase = 'WATCH'; this.cursor = 0; this.lit = -1; this.timer = 0.45; }
+        nextRound() {
+          this.seq.push(Math.floor(Math.random() * 6));
+          this.phase = 'WATCH';
+          this.cursor = 0;
+          this.lit = -1;
+          this.timer = Math.max(0.22, 0.45 - (this.round - 1) * 0.025);
+        }
         getFooterButtons() {
           return [
             { label: '1', cls: 'btn-red btn-sm', action: () => this.press(0) },
@@ -2945,21 +2984,41 @@
         onKeyDown(code) { const m = { Digit1: 0, Digit2: 1, Digit3: 2, Digit4: 3, Digit5: 4, Digit6: 5 }; if (code in m) this.press(m[code]); }
         press(i) {
           if (this.phase !== 'INPUT') return;
-          this.lit = i; this.arcade.audio.playTone(this.freqs[i], 0.2, 'triangle', 0.08);
+          this.lit = i;
+          this.inputTimer = Math.max(1.2, 3.0 - (this.round - 1) * 0.16);
+          const noteDur = Math.max(0.10, 0.2 - (this.round - 1) * 0.01);
+          this.arcade.audio.playTone(this.freqs[i], noteDur, 'triangle', 0.08);
           if (this.seq[this.pIdx] === i) {
-            this.pIdx++; this.score += 25;
-            if (this.pIdx >= this.seq.length) { this.round++; this.nextRound(); }
+            this.pIdx++; this.score += 25 + (this.round - 1) * 5;
+            if (this.pIdx >= this.seq.length) { this.round++; this.arcade.audio.playLevelUp(); this.nextRound(); }
           } else this.arcade.endMiniGame(this.score);
         }
         update(dt, W, H) {
           this.W = W; this.H = H;
+          const speedScale = Math.max(0.36, 1 - (this.round - 1) * 0.085);
           if (this.phase === 'WATCH') {
             this.timer -= dt;
             if (this.timer <= 0) {
-              if (this.lit !== -1) { this.lit = -1; this.timer = 0.2; }
-              else if (this.cursor < this.seq.length) {
-                this.lit = this.seq[this.cursor++]; this.arcade.audio.playTone(this.freqs[this.lit], 0.22, 'triangle', 0.08); this.timer = 0.38;
-              } else { this.phase = 'INPUT'; this.pIdx = 0; this.lit = -1; }
+              if (this.lit !== -1) {
+                this.lit = -1;
+                this.timer = Math.max(0.06, 0.2 * speedScale);
+              } else if (this.cursor < this.seq.length) {
+                this.lit = this.seq[this.cursor++];
+                const noteDur = Math.max(0.10, 0.22 * speedScale);
+                this.arcade.audio.playTone(this.freqs[this.lit], noteDur, 'triangle', 0.08);
+                this.timer = Math.max(0.13, 0.38 * speedScale);
+              } else {
+                this.phase = 'INPUT';
+                this.pIdx = 0;
+                this.lit = -1;
+                this.inputTimer = Math.max(1.4, 3.2 - (this.round - 1) * 0.16);
+              }
+            }
+          } else if (this.phase === 'INPUT') {
+            this.inputTimer -= dt;
+            if (this.inputTimer <= 0) {
+              this.arcade.endMiniGame(this.score);
+              return;
             }
           }
           this.arcade.updateHUD(this.score, `${this.seq.length} NOTES`, 'CAROL', this.round);
@@ -2979,29 +3038,36 @@
       class IceCurlingGame {
         constructor(arcade) { this.arcade = arcade; this.id = 'curling'; this.title = 'ICE CURLING'; this.isSimultaneous2P = false; }
         getIntroInfo() { return { desc: 'Aim & lock power to slide curling stones into the bullseye rings!', controls: 'SPACE / TAP / LAUNCH BUTTON' }; }
-        init(W, H) { this.W = W; this.H = H; this.score = 0; this.level = 1; this.phase = 'AIM'; this.aimX = W / 2; this.dir = 1; this.stones = 4; this.stone = null; }
+        init(W, H) { this.W = W; this.H = H; this.score = 0; this.level = 1; this.phase = 'AIM'; this.aimX = W / 2; this.dir = 1; this.stones = 4; this.stone = null; this.curlDrift = 0; }
         getFooterButtons() { return [{ label: '🥌 SLIDE STONE', cls: 'btn-blue btn-wide', action: () => this.act() }]; }
         onKeyDown(code) { if (code === 'Space' || code === 'Enter') this.act(); }
         onPointerDown() { this.act(); }
         act() {
           if (this.phase === 'AIM') {
             this.phase = 'SLIDE'; this.stones--; this.arcade.audio.playSlide();
-            this.stone = { x: this.aimX, y: this.H - 28, vy: -220 };
+            const slideSpeed = Math.min(315, 220 + (this.level - 1) * 18);
+            this.curlDrift = this.level >= 2 ? (Math.random() > 0.5 ? 1 : -1) * Math.min(52, (this.level - 1) * 11) : 0;
+            this.stone = { x: this.aimX, y: this.H - 28, vy: -slideSpeed };
           }
         }
         update(dt, W, H) {
           this.W = W; this.H = H;
           if (this.phase === 'AIM') {
-            this.aimX += this.dir * (115 + this.level * 15) * dt;
-            if (this.aimX < 40 || this.aimX > W - 40) this.dir *= -1;
+            const shotsTaken = 4 - this.stones;
+            const aimSpeed = Math.min(310, 118 + (this.level - 1) * 26 + shotsTaken * 10);
+            this.aimX += this.dir * aimSpeed * dt;
+            if (this.aimX < 40) { this.aimX = 40; this.dir = 1; }
+            else if (this.aimX > W - 40) { this.aimX = W - 40; this.dir = -1; }
           } else if (this.phase === 'SLIDE' && this.stone) {
-            this.stone.y += this.stone.vy * dt; this.stone.vy *= Math.pow(0.25, dt);
+            const frictionBase = Math.max(0.10, 0.25 - (this.level - 1) * 0.022);
+            this.stone.x = Math.max(24, Math.min(W - 24, this.stone.x + this.curlDrift * dt));
+            this.stone.y += this.stone.vy * dt; this.stone.vy *= Math.pow(frictionBase, dt);
             if (Math.abs(this.stone.vy) < 8 || this.stone.y <= 36) {
               const dist = Math.hypot(this.stone.x - W / 2, this.stone.y - 58);
               if (dist < 38) { this.score += dist < 14 ? 150 : 75; this.arcade.audio.playScore(2); }
               this.stone = null;
               if (this.stones > 0) this.phase = 'AIM';
-              else if (this.score > 0) { this.level++; this.stones = 4; this.phase = 'AIM'; }
+              else if (this.score > 0) { this.level++; this.stones = 4; this.phase = 'AIM'; this.arcade.audio.playLevelUp(); }
               else this.arcade.endMiniGame(0);
             }
           }
@@ -3025,7 +3091,7 @@
             : { desc: '1P Slapshot Showdown! Skate & rip slapshot goals past the Yeti goalie!', controls: 'LEFT / RIGHT + SPACE TO SHOOT' };
         }
         init(W, H, is2P = false) {
-          this.W = W; this.H = H; this.is2P = is2P; this.score = 0; this.level = 1; this.shots = 5;
+          this.W = W; this.H = H; this.is2P = is2P; this.score = 0; this.level = 1; this.shots = 5; this.rallyTime = 0;
           this.skater = { x: W / 2, y: H - 30, dir: 0 }; this.goalie = { x: W / 2 - 16, y: 34, w: 32, h: 10, vx: 65 };
           this.puck = { x: W / 2, y: H - 40, vx: 0, vy: 0, active: false };
           this.p1Goals = 0; this.p2Goals = 0;
@@ -3046,25 +3112,53 @@
           }
         }
         onKeyUp() { this.skater.dir = 0; this.p1.keys = {}; this.p2.keys = {}; }
-        shoot() { if (!this.is2P && !this.puck.active) { this.puck.active = true; this.puck.x = this.skater.x; this.puck.y = this.skater.y - 10; this.puck.vy = -225; this.arcade.audio.playThrow(); } }
+        shoot() { if (!this.is2P && !this.puck.active) { this.puck.active = true; this.puck.x = this.skater.x; this.puck.y = this.skater.y - 10; this.puck.vy = -(225 + (this.level - 1) * 14); this.arcade.audio.playThrow(); } }
         update(dt, W, H) {
           this.W = W; this.H = H;
           if (this.is2P) {
-            if (this.p1.keys.u) this.p1.y = Math.max(22, this.p1.y - 165 * dt);
-            if (this.p1.keys.d) this.p1.y = Math.min(H - 22, this.p1.y + 165 * dt);
-            if (this.p2.keys.u) this.p2.y = Math.max(22, this.p2.y - 165 * dt);
-            if (this.p2.keys.d) this.p2.y = Math.min(H - 22, this.p2.y + 165 * dt);
+            this.rallyTime += dt;
+            this.level = 1 + Math.floor((this.p1Goals + this.p2Goals) / 2) + Math.floor(this.rallyTime / 12);
+            const paddleSpd = Math.min(220, 165 + (this.level - 1) * 8);
+            if (this.p1.keys.u) this.p1.y = Math.max(22, this.p1.y - paddleSpd * dt);
+            if (this.p1.keys.d) this.p1.y = Math.min(H - 22, this.p1.y + paddleSpd * dt);
+            if (this.p2.keys.u) this.p2.y = Math.max(22, this.p2.y - paddleSpd * dt);
+            if (this.p2.keys.d) this.p2.y = Math.min(H - 22, this.p2.y + paddleSpd * dt);
+            this.puck.vx *= (1 + 0.025 * dt);
+            this.puck.vy *= (1 + 0.025 * dt);
             this.puck.x += this.puck.vx * dt; this.puck.y += this.puck.vy * dt;
             if (this.puck.y < 14 || this.puck.y > H - 14) this.puck.vy *= -1;
-            if (Math.hypot(this.puck.x - this.p1.x, this.puck.y - this.p1.y) < 16) { this.puck.vx = Math.abs(this.puck.vx) * 1.05; this.arcade.audio.playDrop(); }
-            if (Math.hypot(this.puck.x - this.p2.x, this.puck.y - this.p2.y) < 16) { this.puck.vx = -Math.abs(this.puck.vx) * 1.05; this.arcade.audio.playDrop(); }
-            if (this.puck.x < 12) { this.p2Goals++; this.puck.x = W / 2; this.puck.vx = -95; if (this.p2Goals >= 5) { this.arcade.endSimultaneous2P(this.p1Goals * 100, this.p2Goals * 100, 'PTS'); return; } }
-            if (this.puck.x > W - 12) { this.p1Goals++; this.puck.x = W / 2; this.puck.vx = 95; if (this.p1Goals >= 5) { this.arcade.endSimultaneous2P(this.p1Goals * 100, this.p2Goals * 100, 'PTS'); return; } }
+            if (Math.hypot(this.puck.x - this.p1.x, this.puck.y - this.p1.y) < 16) {
+              this.puck.vx = Math.min(280, Math.abs(this.puck.vx) * 1.09);
+              this.puck.vy += (this.puck.y - this.p1.y) * 3.2;
+              this.arcade.audio.playDrop();
+            }
+            if (Math.hypot(this.puck.x - this.p2.x, this.puck.y - this.p2.y) < 16) {
+              this.puck.vx = -Math.min(280, Math.abs(this.puck.vx) * 1.09);
+              this.puck.vy += (this.puck.y - this.p2.y) * 3.2;
+              this.arcade.audio.playDrop();
+            }
+            if (this.puck.x < 12) {
+              this.p2Goals++; this.rallyTime = 0; this.puck.x = W / 2; this.puck.y = H / 2;
+              this.puck.vx = -(100 + (this.p1Goals + this.p2Goals) * 10);
+              this.puck.vy = (Math.random() > 0.5 ? 1 : -1) * (55 + (this.p1Goals + this.p2Goals) * 6);
+              if (this.p2Goals >= 5) { this.arcade.endSimultaneous2P(this.p1Goals * 100, this.p2Goals * 100, 'PTS'); return; }
+            }
+            if (this.puck.x > W - 12) {
+              this.p1Goals++; this.rallyTime = 0; this.puck.x = W / 2; this.puck.y = H / 2;
+              this.puck.vx = 100 + (this.p1Goals + this.p2Goals) * 10;
+              this.puck.vy = (Math.random() > 0.5 ? 1 : -1) * (55 + (this.p1Goals + this.p2Goals) * 6);
+              if (this.p1Goals >= 5) { this.arcade.endSimultaneous2P(this.p1Goals * 100, this.p2Goals * 100, 'PTS'); return; }
+            }
             this.arcade.update2PHUD(this.p1Goals, this.p2Goals, 'FIRST TO 5', 'DUEL', this.level);
           } else {
+            const goalieSign = this.goalie.vx >= 0 ? 1 : -1;
+            const goalieSpeed = Math.min(245, 70 + (this.level - 1) * 24);
+            const goalieRange = Math.min(Math.floor(W * 0.34), 45 + (this.level - 1) * 7);
+            this.goalie.vx = goalieSign * goalieSpeed;
             this.skater.x = Math.max(30, Math.min(W - 30, this.skater.x + this.skater.dir * 165 * dt));
             this.goalie.x += this.goalie.vx * dt;
-            if (this.goalie.x < W / 2 - 45 || this.goalie.x + this.goalie.w > W / 2 + 45) this.goalie.vx *= -1;
+            if (this.goalie.x < W / 2 - goalieRange) { this.goalie.x = W / 2 - goalieRange; this.goalie.vx = goalieSpeed; }
+            else if (this.goalie.x + this.goalie.w > W / 2 + goalieRange) { this.goalie.x = W / 2 + goalieRange - this.goalie.w; this.goalie.vx = -goalieSpeed; }
             if (!this.puck.active) { this.puck.x = this.skater.x; this.puck.y = this.skater.y - 10; }
             else {
               this.puck.y += this.puck.vy * dt;
@@ -3098,21 +3192,40 @@
         constructor(arcade) { this.arcade = arcade; this.id = 'dodgeball'; this.title = 'SNOWBALL DODGEBALL'; this.isSimultaneous2P = true; }
         getIntroInfo() { return { desc: 'Dodge rival snowballs and fire back across the court!', controls: 'ARROWS / WASD + SPACE TO THROW' }; }
         init(W, H, is2P = false) {
-          this.W = W; this.H = H; this.is2P = is2P; this.score = 0; this.level = 1;
+          this.W = W; this.H = H; this.is2P = is2P; this.score = 0; this.level = 1; this.elapsed = 0;
           this.p1 = { x: W / 2, y: H - 32, hp: 3, dir: 0 }; this.balls = []; this.timer = 0.8;
         }
         getFooterButtons() { return [{ label: '◀ LEFT', cls: 'btn-blue', onDown: () => { this.p1.dir = -1; }, onUp: () => { this.p1.dir = 0; } }, { label: '❄️ THROW', cls: 'btn-red btn-wide', action: () => this.throwB() }, { label: 'RIGHT ▶', cls: 'btn-green', onDown: () => { this.p1.dir = 1; }, onUp: () => { this.p1.dir = 0; } }]; }
         onKeyDown(code) { if (code === 'ArrowLeft' || code === 'KeyA') this.p1.dir = -1; if (code === 'ArrowRight' || code === 'KeyD') this.p1.dir = 1; if (code === 'Space') this.throwB(); }
         onKeyUp() { this.p1.dir = 0; }
-        throwB() { this.balls.push({ owner: 1, x: this.p1.x, y: this.p1.y - 12, vy: -220 }); this.arcade.audio.playThrow(); }
+        throwB() { this.balls.push({ owner: 1, x: this.p1.x, y: this.p1.y - 12, vx: 0, vy: -220 }); this.arcade.audio.playThrow(); }
         update(dt, W, H) {
-          this.W = W; this.H = H; this.score += dt * 15;
-          this.p1.x = Math.max(20, Math.min(W - 20, this.p1.x + this.p1.dir * 160 * dt));
+          this.W = W; this.H = H;
+          this.elapsed += dt;
+          const prevLevel = this.level;
+          this.score += dt * (15 + (this.level - 1) * 2);
+          this.level = Math.max(this.level, 1 + Math.floor(this.score / 180), 1 + Math.floor(this.elapsed / 10));
+          if (this.level > prevLevel) this.arcade.audio.playLevelUp();
+          this.p1.x = Math.max(20, Math.min(W - 20, this.p1.x + this.p1.dir * 165 * dt));
           this.timer -= dt;
-          if (this.timer <= 0) { this.balls.push({ owner: 0, x: 24 + Math.random() * (W - 48), y: 24, vy: 120 + this.level * 14 }); this.timer = Math.max(0.45, 1.1 - this.level * 0.08); }
+          if (this.timer <= 0) {
+            const volleyCount = this.level >= 4 ? (Math.random() < 0.45 ? 3 : 2) : this.level >= 2 && Math.random() < 0.5 ? 2 : 1;
+            const baseSpeed = Math.min(255, 122 + (this.level - 1) * 18 + this.elapsed * 1.4);
+            for (let v = 0; v < volleyCount; v++) {
+              const spawnX = 24 + Math.random() * (W - 48);
+              const aimDrift = this.level >= 2 ? ((this.p1.x - spawnX) * 0.25 + (Math.random() - 0.5) * 45) : 0;
+              const maxVx = Math.min(95, (this.level - 1) * 18);
+              const vx = Math.max(-maxVx, Math.min(maxVx, aimDrift));
+              this.balls.push({ owner: 0, x: spawnX, y: 24 - v * 10, vx, vy: baseSpeed + v * 12 });
+            }
+            this.timer = Math.max(0.34, 1.05 - (this.level - 1) * 0.1 - this.elapsed * 0.006);
+          }
           for (let i = this.balls.length - 1; i >= 0; i--) {
-            const b = this.balls[i]; b.y += b.vy * dt;
-            if (b.owner === 1 && b.y < 24) { this.score += 50; this.level = 1 + Math.floor(this.score / 250); this.balls.splice(i, 1); this.arcade.audio.playScore(2); }
+            const b = this.balls[i];
+            b.x += (b.vx || 0) * dt;
+            if (b.x < 10 || b.x > W - 10) b.vx = -(b.vx || 0);
+            b.y += b.vy * dt;
+            if (b.owner === 1 && b.y < 24) { this.score += 50; this.balls.splice(i, 1); this.arcade.audio.playScore(2); }
             else if (b.owner === 0 && Math.hypot(b.x - this.p1.x, b.y - this.p1.y) < 11) {
               this.balls.splice(i, 1); this.p1.hp--; this.arcade.audio.playHit();
               if (this.p1.hp <= 0) { this.arcade.endMiniGame(Math.floor(this.score)); return; }
@@ -3131,7 +3244,7 @@
         constructor(arcade) { this.arcade = arcade; this.id = 'snowboard'; this.title = 'BIG AIR PRO'; this.isSimultaneous2P = false; }
         getIntroInfo() { return { desc: 'Launch off giant snow kickers, hold Jump in mid-air to spin 360° flips, and stomp landings!', controls: 'HOLD SPACE / UP / BUTTON TO JUMP & SPIN' }; }
         init(W, H) {
-          this.W = W; this.H = H; this.score = 0; this.level = 1; this.tricks = 0; this.holding = false; this.scrollX = 0;
+          this.W = W; this.H = H; this.score = 0; this.level = 1; this.tricks = 0; this.holding = false; this.scrollX = 0; this.elapsed = 0;
           this.rider = { x: 68, y: H - 24, vy: 0, grounded: true, angle: 0, spin: 0 };
           this.ramps = [{ x: W * 0.65, w: 62, h: 34 }];
         }
@@ -3142,30 +3255,44 @@
         onPointerUp() { this.holding = false; }
         launch() {
           if (!this.rider.grounded) return;
-          this.rider.grounded = false; this.rider.vy = -255; this.rider.spin = 0; this.arcade.audio.playFlap();
+          this.rider.grounded = false;
+          this.rider.vy = -(255 + Math.min(48, (this.level - 1) * 8));
+          this.rider.spin = 0;
+          this.arcade.audio.playFlap();
         }
         update(dt, W, H) {
           this.W = W; this.H = H;
-          const speed = 130 + (this.level - 1) * 14;
-          this.scrollX += speed * dt; this.score += dt * 12;
+          this.elapsed += dt;
+          const prevLevel = this.level;
+          this.level = Math.max(this.level, 1 + Math.floor(this.tricks / 2), 1 + Math.floor(this.elapsed / 12));
+          if (this.level > prevLevel) this.arcade.audio.playLevelUp();
+          const speed = Math.min(265, 134 + (this.level - 1) * 19 + this.elapsed * 1.8);
+          this.scrollX += speed * dt; this.score += dt * (12 + (this.level - 1) * 2);
           for (let i = this.ramps.length - 1; i >= 0; i--) {
             this.ramps[i].x -= speed * dt;
             if (this.ramps[i].x + this.ramps[i].w < -20) this.ramps.splice(i, 1);
           }
-          if (!this.ramps.length) this.ramps.push({ x: W + 30, w: 62, h: 36 });
+          if (!this.ramps.length) {
+            const rampW = Math.max(46, 62 - (this.level - 1) * 2.5);
+            const rampH = Math.min(46, 35 + (this.level - 1) * 2);
+            const spawnGap = 24 + Math.random() * Math.min(130, 30 + (this.level - 1) * 24);
+            this.ramps.push({ x: W + spawnGap, w: rampW, h: rampH });
+          }
           let floorY = H - 24;
           for (const r of this.ramps) if (this.rider.x >= r.x && this.rider.x <= r.x + r.w) floorY = (H - 24) - ((this.rider.x - r.x) / r.w) * r.h;
           const rd = this.rider;
           if (!rd.grounded) {
-            rd.vy += 450 * dt; rd.y += rd.vy * dt;
-            if (this.holding) { rd.angle += 7.5 * dt; rd.spin += 7.5 * dt; }
+            const gravity = 450 + (this.level - 1) * 28;
+            const spinRate = 7.5 + (this.level - 1) * 0.75;
+            rd.vy += gravity * dt; rd.y += rd.vy * dt;
+            if (this.holding) { rd.angle += spinRate * dt; rd.spin += spinRate * dt; }
             if (rd.y >= floorY) {
               rd.y = floorY; rd.grounded = true; rd.vy = 0;
               const norm = ((rd.angle % (Math.PI * 2)) + Math.PI * 2) % (Math.PI * 2);
               const upright = norm < 0.9 || norm > Math.PI * 2 - 0.9;
               if (!upright && rd.spin > 1.2) { this.arcade.endMiniGame(Math.floor(this.score)); return; }
               const flips = Math.round(rd.spin / (Math.PI * 2));
-              if (flips >= 1) { this.score += flips * 150; this.tricks++; this.level = 1 + Math.floor(this.tricks / 2); this.arcade.audio.playScore(3); }
+              if (flips >= 1) { this.score += flips * 150; this.tricks++; this.arcade.audio.playScore(3); }
               rd.angle = 0; rd.spin = 0;
             }
           } else rd.y = floorY;
@@ -3491,79 +3618,109 @@
               this.persistSaveData();
             });
           }
+
           document.getElementById('openShopBtn').addEventListener('click', () => { this.audio.playSelect(); this.renderShop(); document.getElementById('shopOverlay').classList.remove('hidden'); });
           document.getElementById('closeShopBtn').addEventListener('click', () => { this.audio.playSelect(); document.getElementById('shopOverlay').classList.add('hidden'); });
           document.getElementById('openBoardBtn').addEventListener('click', () => { this.audio.playSelect(); this.renderLeaderboard(); document.getElementById('boardOverlay').classList.remove('hidden'); });
           document.getElementById('closeBoardBtn').addEventListener('click', () => { this.audio.playSelect(); document.getElementById('boardOverlay').classList.add('hidden'); });
           document.getElementById('openCupBtn').addEventListener('click', () => { this.audio.playSelect(); this.renderCupRoster(); document.getElementById('cupOverlay').classList.remove('hidden'); });
           document.getElementById('closeCupBtn').addEventListener('click', () => { this.audio.playSelect(); document.getElementById('cupOverlay').classList.add('hidden'); });
+
           document.getElementById('cupAddPlayerBtn').addEventListener('click', () => {
             const inp = document.getElementById('cupNewPlayerInput');
-            const val = inp.value.trim().toUpperCase().slice(0, 10);
+            const val = inp.value.replace(/[^a-zA-Z0-9_-]/g, '').toUpperCase().trim();
             if (val && this.cupState.players.length < 6 && !this.cupState.players.includes(val)) {
-              this.cupState.players.push(val); inp.value = ''; this.audio.playSelect(); this.renderCupRoster();
+              this.cupState.players.push(val); inp.value = ''; this.renderCupRoster(); this.audio.playSelect();
             }
           });
-          document.getElementById('startCupBtn').addEventListener('click', () => { this.audio.playSelect(); this.startIceboxCup(); });
+          document.getElementById('startCupBtn').addEventListener('click', () => { this.audio.playBoost(); this.startIceboxCup(); });
+
           document.getElementById('randomGameBtn').addEventListener('click', () => {
             const keys = Object.keys(this.games);
-            this.openGameIntro(keys[Math.floor(Math.random() * keys.length)]);
+            this.selectMiniGame(keys[Math.floor(Math.random() * keys.length)]);
           });
+
           document.getElementById('btnMode1P').addEventListener('click', () => this.setPlayerCount(1));
           document.getElementById('btnMode2P').addEventListener('click', () => this.setPlayerCount(2));
+
           document.querySelectorAll('.game-card').forEach((card) => {
-            card.addEventListener('click', () => { const id = card.getAttribute('data-game'); if (this.games[id]) this.openGameIntro(id); });
+            card.addEventListener('click', () => this.selectMiniGame(card.dataset.game));
           });
+
           const openTracker = () => { this.audio.playSelect(); this.trackerOverlay.classList.remove('hidden'); this.updateTrackerUI(); };
           document.getElementById('openTrackerBtn').addEventListener('click', openTracker);
           document.getElementById('hubTrackerBtn').addEventListener('click', openTracker);
           document.getElementById('closeTrackerBtn').addEventListener('click', () => { this.audio.playSelect(); this.trackerOverlay.classList.add('hidden'); });
           document.getElementById('toggleRoutePreviewBtn').addEventListener('click', (e) => {
-            this.audio.playSelect(); this.santaTracker.previewMode = !this.santaTracker.previewMode; this.santaTracker.previewStartMs = Date.now();
-            e.target.textContent = this.santaTracker.previewMode ? '📡 LIVE REAL CLOCK' : '🌍 PREVIEW DEC 24 FLIGHT ROUTE';
+            this.audio.playSelect(); this.santaTracker.previewMode = !this.santaTracker.previewMode;
+            this.santaTracker.previewStartMs = Date.now();
+            e.target.textContent = this.santaTracker.previewMode ? '📡 SWITCH TO LIVE CLOCK' : '🌍 PREVIEW DEC 24 FLIGHT ROUTE';
             this.updateTrackerUI();
           });
-          document.getElementById('startGameBtn').addEventListener('click', () => { this.currentTurn = 1; this.p1TurnScore = 0; this.launchActiveGame(); });
-          document.getElementById('startP2TurnBtn').addEventListener('click', () => { this.currentTurn = 2; this.launchActiveGame(); });
-          document.getElementById('playAgainBtn').addEventListener('click', () => { this.currentTurn = 1; this.p1TurnScore = 0; this.launchActiveGame(); });
+
+          document.getElementById('openSettingsBtn').addEventListener('click', () => {
+            this.audio.playSelect(); this.syncAudioButtonsUI();
+            document.getElementById('settingsOverlay').classList.remove('hidden');
+          });
+          document.getElementById('closeSettingsBtn').addEventListener('click', () => {
+            this.audio.playSelect(); document.getElementById('settingsOverlay').classList.add('hidden');
+          });
+          document.getElementById('toggleMasterSoundBtn').addEventListener('click', () => {
+            this.saveData.soundOn = this.audio.setMasterSound(this.audio.muted);
+            this.persistSaveData(); this.syncAudioButtonsUI();
+          });
+          document.getElementById('toggleMusicBtn').addEventListener('click', () => {
+            this.saveData.musicOn = this.audio.setMusicEnabled(!this.audio.musicEnabled);
+            this.persistSaveData(); this.syncAudioButtonsUI();
+          });
+          document.getElementById('toggleSfxBtn').addEventListener('click', () => {
+            this.saveData.sfxOn = this.audio.setSfxEnabled(!this.audio.sfxEnabled);
+            this.persistSaveData(); this.syncAudioButtonsUI();
+          });
+
           document.getElementById('introBackBtn').addEventListener('click', () => this.returnToHub());
           document.getElementById('overBackBtn').addEventListener('click', () => this.returnToHub());
           this.backToHubBtn.addEventListener('click', () => this.returnToHub());
-          this.muteBtn.addEventListener('click', () => { this.audio.toggleMute(); this.saveData.soundOn = !this.audio.muted; this.persistSaveData(); this.syncAudioButtonsUI(); });
+          document.getElementById('startGameBtn').addEventListener('click', () => this.launchActiveGame());
+          document.getElementById('playAgainBtn').addEventListener('click', () => this.launchActiveGame());
+          document.getElementById('startP2TurnBtn').addEventListener('click', () => this.launchP2Turn());
 
-          document.getElementById('openSettingsBtn').addEventListener('click', () => { this.audio.playSelect(); this.syncAudioButtonsUI(); document.getElementById('settingsOverlay').classList.remove('hidden'); });
-          document.getElementById('closeSettingsBtn').addEventListener('click', () => { this.audio.playSelect(); document.getElementById('settingsOverlay').classList.add('hidden'); });
-          document.getElementById('toggleMasterSoundBtn').addEventListener('click', () => {
-            const next = this.audio.muted; this.audio.setMasterSound(next); this.saveData.soundOn = next; this.persistSaveData(); this.syncAudioButtonsUI();
+          this.muteBtn.addEventListener('click', () => {
+            this.saveData.soundOn = !this.audio.toggleMute();
+            this.persistSaveData(); this.syncAudioButtonsUI();
           });
-          document.getElementById('toggleMusicBtn').addEventListener('click', () => {
-            const next = !this.audio.musicEnabled; this.audio.setMusicEnabled(next); this.saveData.musicOn = next; this.persistSaveData(); this.syncAudioButtonsUI();
-          });
-          document.getElementById('toggleSfxBtn').addEventListener('click', () => {
-            const next = !this.audio.sfxEnabled; this.audio.setSfxEnabled(next); this.saveData.sfxOn = next; this.persistSaveData(); this.syncAudioButtonsUI();
-          });
-
-          const unlockChristmasMusic = () => { this.audio.init(); if (!this.audio.muted && this.audio.musicEnabled) this.audio.startMusic(); };
-          window.addEventListener('pointerdown', unlockChristmasMusic, { once: true });
-          window.addEventListener('keydown', unlockChristmasMusic, { once: true });
 
           window.addEventListener('keydown', (e) => {
             if (document.activeElement && document.activeElement.tagName === 'INPUT') return;
             if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code)) e.preventDefault();
             if (this.mode === 'PLAYING' && this.activeGame && this.activeGame.onKeyDown) this.activeGame.onKeyDown(e.code);
+          }, { passive: false });
+
+          window.addEventListener('keyup', (e) => {
+            if (this.mode === 'PLAYING' && this.activeGame && this.activeGame.onKeyUp) this.activeGame.onKeyUp(e.code);
           });
-          window.addEventListener('keyup', (e) => { if (this.mode === 'PLAYING' && this.activeGame && this.activeGame.onKeyUp) this.activeGame.onKeyUp(e.code); });
-          const toLogicalCoords = (e) => {
+
+          const toLogical = (clientX, clientY) => {
             const rect = this.canvas.getBoundingClientRect();
-            return { lx: ((e.clientX - rect.left) / Math.max(1, rect.width)) * this.logicalWidth, ly: ((e.clientY - rect.top) / Math.max(1, rect.height)) * this.logicalHeight };
+            return { lx: ((clientX - rect.left) / rect.width) * this.logicalWidth, ly: ((clientY - rect.top) / rect.height) * this.logicalHeight };
           };
+
           this.canvas.addEventListener('pointerdown', (e) => {
-            if (this.mode === 'PLAYING' && this.activeGame && this.activeGame.onPointerDown) { e.preventDefault(); const { lx, ly } = toLogicalCoords(e); this.activeGame.onPointerDown(lx, ly); }
+            if (this.mode === 'PLAYING' && this.activeGame && this.activeGame.onPointerDown) {
+              const pt = toLogical(e.clientX, e.clientY); this.activeGame.onPointerDown(pt.lx, pt.ly);
+            }
           });
           this.canvas.addEventListener('pointermove', (e) => {
-            if (this.mode === 'PLAYING' && this.activeGame && this.activeGame.onPointerMove) { const { lx, ly } = toLogicalCoords(e); this.activeGame.onPointerMove(lx, ly); }
+            if (this.mode === 'PLAYING' && this.activeGame && this.activeGame.onPointerMove) {
+              const pt = toLogical(e.clientX, e.clientY); this.activeGame.onPointerMove(pt.lx, pt.ly);
+            }
           });
-          window.addEventListener('pointerup', () => { if (this.mode === 'PLAYING' && this.activeGame && this.activeGame.onPointerUp) this.activeGame.onPointerUp(); });
+          window.addEventListener('pointerup', () => {
+            if (this.mode === 'PLAYING' && this.activeGame && this.activeGame.onPointerUp) this.activeGame.onPointerUp();
+          });
+
+          this.updateTrackerUI();
+          setInterval(() => { if (!this.trackerOverlay.classList.contains('hidden')) this.updateTrackerUI(); }, 1000);
         }
 
         updateTrackerUI() {
@@ -3573,196 +3730,246 @@
           const box = document.getElementById('trackerCountdownBox');
           const details = document.getElementById('trackerDetailsText');
           const caption = document.getElementById('trackerMapCaption');
-          if (!badge || !headline || !box || !details || !caption) return;
-          if (tel.mode === 'LIVE_FLIGHT' || tel.mode === 'ROUTE_PREVIEW') {
-            badge.textContent = tel.mode === 'LIVE_FLIGHT' ? '🔴 LIVE IN FLIGHT' : '🛰️ DEC 24 ROUTE PREVIEW';
-            badge.classList.add('live'); headline.textContent = 'LIVE SLEIGH TELEMETRY';
-            box.textContent = `OVER: ${tel.currentCity.toUpperCase()}`;
-            details.innerHTML = `<strong>REGION:</strong> ${tel.currentRegion}<br/><strong>NEXT STOP:</strong> ${tel.nextCity}<br/><strong>EST. GIFTS:</strong> ${tel.giftsDelivered}`;
-            caption.textContent = `POSITION: ${tel.lat.toFixed(1)}° N, ${tel.lon.toFixed(1)}° E`;
-          } else {
-            badge.textContent = 'NORTH POLE PREP'; badge.classList.remove('live'); headline.textContent = 'REAL-TIME COUNTDOWN TO LAUNCH';
+
+          if (tel.mode === 'COUNTDOWN') {
+            badge.textContent = 'NORTH POLE PREP'; badge.classList.remove('live');
+            headline.textContent = 'REAL-TIME COUNTDOWN TO DEC 24 LAUNCH';
             box.textContent = `${tel.days}D ${String(tel.hours).padStart(2, '0')}H ${String(tel.mins).padStart(2, '0')}M ${String(tel.secs).padStart(2, '0')}S`;
-            details.innerHTML = `<strong>NEXT LAUNCH:</strong> ${tel.launchDateLocal}<br/><strong>STATUS:</strong> Elves loading sleigh &amp; checking reindeer harnesses at North Pole Village.`;
+            details.textContent = `Santa & his reindeer are preparing the sleigh at the North Pole! Official radar tracking goes live on Dec 24 at ${tel.launchDateLocal} local time.`;
             caption.textContent = 'LIVE TELEMETRY: NORTH POLE VILLAGE (90.0° N, 0.0° E)';
+          } else {
+            badge.textContent = tel.mode === 'LIVE_FLIGHT' ? 'LIVE SLEIGH RADAR' : 'SIMULATED DEC 24 ROUTE';
+            badge.classList.add('live');
+            headline.textContent = `CURRENT LOCATION: ${tel.currentCity.toUpperCase()}`;
+            box.textContent = `GIFTS DELIVERED: ${tel.giftsDelivered}`;
+            details.textContent = `Region: ${tel.currentRegion} | Next Stop: ${tel.nextCity} | Coordinates: ${tel.lat.toFixed(1)}° N, ${tel.lon.toFixed(1)}° E`;
+            caption.textContent = `TRACKING SLEIGH OVER ${tel.currentCity.toUpperCase()} (${Math.round(tel.progress * 100)}% COMPLETE)`;
           }
-          this.santaTracker.drawWorldMap(document.getElementById('santaMapCanvas'), this.frameCount);
         }
 
-        openGameIntro(id) {
-          this.audio.playSelect(); this.activeGame = this.games[id]; this.mode = 'INTRO';
-          const is2P = this.playerCount === 2; const info = this.activeGame.getIntroInfo(is2P);
-          document.getElementById('introTitle').textContent = `${this.activeGame.title}${is2P ? ' (2 PLAYERS)' : ''}`;
+        selectMiniGame(gameId) {
+          const g = this.games[gameId];
+          if (!g) return;
+          this.audio.playSelect(); this.activeGame = g; this.mode = 'INTRO'; this.currentTurn = 1; this.p1TurnScore = 0;
+          const is2P = this.playerCount === 2;
+          const info = g.getIntroInfo(is2P);
+          document.getElementById('introTitle').textContent = `${g.title} ${is2P ? '(2P)' : '(1P)'}`;
           document.getElementById('introDesc').textContent = info.desc;
-          document.getElementById('introControls').textContent = info.controls;
-          this.hubOverlay.classList.add('hidden'); this.gameOverModal.classList.add('hidden'); this.turnModal.classList.add('hidden');
-          this.introModal.classList.remove('hidden'); this.backToHubBtn.classList.remove('hidden');
+          document.getElementById('introControls').textContent = `CONTROLS: ${info.controls}`;
+          this.hubOverlay.classList.add('hidden'); this.introModal.classList.remove('hidden'); this.backToHubBtn.classList.remove('hidden');
+          this.headerTitle.textContent = g.title;
         }
 
         launchActiveGame() {
           if (!this.activeGame) return;
-          this.audio.playSelect(); this.mode = 'PLAYING'; const is2P = this.playerCount === 2;
+          this.audio.playSelect(); this.audio.startMusic();
           this.introModal.classList.add('hidden'); this.turnModal.classList.add('hidden'); this.gameOverModal.classList.add('hidden');
-          this.hubOverlay.classList.add('hidden'); this.backToHubBtn.classList.remove('hidden');
-          this.headerTitle.textContent = !is2P || this.activeGame.isSimultaneous2P ? this.activeGame.title : `${this.activeGame.title} (P${this.currentTurn})`;
-          this.hudP1Box.style.display = 'flex'; this.hudWaveBox.style.display = 'flex'; this.hudExtraBox.style.display = 'flex'; this.hudBestBox.style.display = 'flex';
-          this.hudP2Box.style.display = is2P && this.activeGame.isSimultaneous2P ? 'flex' : 'none';
+          this.mode = 'PLAYING'; this.currentTurn = 1; this.p1TurnScore = 0;
+          const is2P = this.playerCount === 2;
+          const simultaneous = is2P && this.activeGame.isSimultaneous2P;
+          this.hudP1Box.style.display = 'flex';
+          this.hudP1Label.textContent = is2P ? (simultaneous ? 'P1 SCORE' : 'P1 TURN') : 'SCORE';
+          this.hudP2Box.style.display = simultaneous ? 'flex' : 'none';
+          this.hudWaveBox.style.display = 'flex';
+          this.hudExtraBox.style.display = 'flex';
+          this.hudBestBox.style.display = 'flex';
           this.hudBestVal.textContent = String(this.saveData.bests[this.activeGame.id] || 0).padStart(5, '0');
-          this.activeGame.init(this.logicalWidth, this.logicalHeight, is2P);
-          this.renderContextualButtons();
+          this.activeGame.init(this.logicalWidth, this.logicalHeight, simultaneous);
+          this.buildFooterButtons(this.activeGame.getFooterButtons ? this.activeGame.getFooterButtons() : []);
         }
 
-        renderContextualButtons() {
+        launchP2Turn() {
+          if (!this.activeGame) return;
+          this.audio.playSelect(); this.turnModal.classList.add('hidden');
+          this.mode = 'PLAYING'; this.currentTurn = 2;
+          this.hudP1Label.textContent = 'P2 TURN';
+          this.activeGame.init(this.logicalWidth, this.logicalHeight, false);
+          this.buildFooterButtons(this.activeGame.getFooterButtons ? this.activeGame.getFooterButtons() : []);
+        }
+
+        buildFooterButtons(btnDefs) {
           this.controlsFooter.innerHTML = '';
-          if (this.mode !== 'PLAYING' || !this.activeGame) {
-            this.controlsFooter.innerHTML = '<span style="font-size:0.78rem; color:#e2e8f0;">Select 1P or 2P mode and choose any sport or holiday game above</span>';
+          if (!btnDefs || !btnDefs.length) {
+            const hint = document.createElement('span');
+            hint.style.cssText = 'font-size:0.78rem; color:#e2e8f0;';
+            hint.textContent = this.playerCount === 2 ? '2-Player Match Active — Use keyboard controls!' : 'Use on-screen controls or keyboard to play!';
+            this.controlsFooter.appendChild(hint);
             return;
           }
-          const buttons = this.activeGame.getFooterButtons ? this.activeGame.getFooterButtons() : [];
-          if (!buttons.length) {
-            this.controlsFooter.innerHTML = '<span style="font-size:0.78rem; color:#bae6fd;">Tap or click directly on the game screen to play!</span>';
-            return;
-          }
-          for (const b of buttons) {
-            const btn = document.createElement('button'); btn.type = 'button'; btn.className = `btn-16bit ${b.cls || 'btn-blue'}`; btn.textContent = b.label;
-            if (b.action) { btn.addEventListener('pointerdown', (e) => { e.preventDefault(); b.action(); }); }
-            if (b.onDown) { btn.addEventListener('pointerdown', (e) => { e.preventDefault(); b.onDown(); }); }
-            if (b.onUp) { btn.addEventListener('pointerup', () => b.onUp()); btn.addEventListener('pointerleave', () => b.onUp()); }
+          for (const def of btnDefs) {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = `btn-16bit ${def.cls || 'btn-blue'}`;
+            btn.textContent = def.label;
+            if (def.action) {
+              btn.addEventListener('pointerdown', (e) => { e.preventDefault(); btn.classList.add('pressed'); def.action(); });
+              btn.addEventListener('pointerup', () => btn.classList.remove('pressed'));
+              btn.addEventListener('pointerleave', () => btn.classList.remove('pressed'));
+            }
+            if (def.onDown) {
+              btn.addEventListener('pointerdown', (e) => { e.preventDefault(); btn.classList.add('pressed'); def.onDown(); });
+              const release = () => { btn.classList.remove('pressed'); if (def.onUp) def.onUp(); };
+              btn.addEventListener('pointerup', release); btn.addEventListener('pointerleave', release); btn.addEventListener('pointercancel', release);
+            }
             this.controlsFooter.appendChild(btn);
           }
         }
 
-        updateHUD(score, extraVal, extraLabel, level) {
-          this.hudP1Label.textContent = this.playerCount === 2 ? `P${this.currentTurn} SCORE` : 'SCORE';
+        updateHUD(score, extraVal, extraLabel = 'LIVES', level = 1) {
           this.hudP1Val.textContent = String(Math.floor(score)).padStart(5, '0');
-          this.hudExtraLabel.textContent = extraLabel; this.hudExtraVal.textContent = extraVal; this.hudWaveVal.textContent = `LV ${level}`;
+          this.hudExtraVal.textContent = extraVal; this.hudExtraLabel.textContent = extraLabel;
+          this.hudWaveVal.textContent = `LV ${level}`;
         }
 
-        update2PHUD(p1Score, p2Score, extraVal, extraLabel, level) {
-          this.hudP1Label.textContent = 'P1 SCORE'; this.hudP1Val.textContent = String(Math.floor(p1Score)).padStart(5, '0');
-          this.hudP2Label.textContent = 'P2 SCORE'; this.hudP2Val.textContent = String(Math.floor(p2Score)).padStart(5, '0');
-          this.hudExtraLabel.textContent = extraLabel; this.hudExtraVal.textContent = extraVal; this.hudWaveVal.textContent = `LV ${level}`;
+        update2PHUD(p1Score, p2Score, extraVal, extraLabel = 'MODE', level = 1) {
+          this.hudP1Val.textContent = String(Math.floor(p1Score)).padStart(5, '0');
+          this.hudP2Val.textContent = String(Math.floor(p2Score)).padStart(5, '0');
+          this.hudExtraVal.textContent = extraVal; this.hudExtraLabel.textContent = extraLabel;
+          this.hudWaveVal.textContent = `LV ${level}`;
         }
 
         endMiniGame(finalScore) {
           const cleanScore = Math.max(0, Math.floor(finalScore));
-          if (this.playerCount === 2 && !this.activeGame.isSimultaneous2P && this.currentTurn === 1) {
-            this.p1TurnScore = cleanScore; this.mode = 'TURN_SWAP'; this.audio.playLevelUp();
-            document.getElementById('turnStats').textContent = `P1 SCORE: ${String(cleanScore).padStart(5, '0')}`;
-            this.turnModal.classList.remove('hidden'); this.renderContextualButtons();
-            return;
-          }
-          this.mode = 'GAMEOVER'; this.audio.playGameOver(); this.renderContextualButtons();
-          if (this.playerCount === 2 && !this.activeGame.isSimultaneous2P) {
-            const bestOfTwo = Math.max(this.p1TurnScore, cleanScore);
-            const starsEarned = Math.max(1, Math.floor(bestOfTwo / 25));
-            this.saveData.stars += starsEarned;
-            let isNewRecord = false;
-            if (bestOfTwo > (this.saveData.bests[this.activeGame.id] || 0)) { this.saveData.bests[this.activeGame.id] = bestOfTwo; isNewRecord = true; }
-            this.persistSaveData(); this.refreshHubUI();
-            document.getElementById('gameOverHeading').textContent = this.p1TurnScore > cleanScore ? '🏆 PLAYER 1 WINS!' : cleanScore > this.p1TurnScore ? '🏆 PLAYER 2 WINS!' : '🤝 TIE GAME!';
-            document.getElementById('gameOverStats').textContent = `P1: ${this.p1TurnScore}  VS  P2: ${cleanScore}  |  +${starsEarned} ★`;
-            document.getElementById('newRecordBadge').classList.toggle('hidden', !isNewRecord);
-            this.gameOverModal.classList.remove('hidden');
-            return;
-          }
-          const starsEarned = Math.max(1, Math.floor(cleanScore / 20));
-          this.saveData.stars += starsEarned; this.recordQuestProgress(this.activeGame.id, cleanScore);
-          let isNewRecord = false;
-          if (cleanScore > (this.saveData.bests[this.activeGame.id] || 0)) {
-            this.saveData.bests[this.activeGame.id] = cleanScore;
-            if (!this.saveData.holders) this.saveData.holders = {};
-            this.saveData.holders[this.activeGame.id] = this.cupState.active ? this.cupState.players[this.cupState.playerIndex] : (this.saveData.playerName || 'ACE');
-            isNewRecord = true;
-          }
-          this.persistSaveData(); this.refreshHubUI();
+          const gameId = this.activeGame.id;
           if (this.cupState.active) {
             const curPlayer = this.cupState.players[this.cupState.playerIndex];
-            this.cupState.roundScores[curPlayer] = cleanScore; this.cupState.playerIndex++;
-            if (this.cupState.playerIndex >= this.cupState.players.length) {
-              const ptsTable = [10, 6, 4, 3, 2, 1];
-              const ranked = [...this.cupState.players].sort((a, b) => (this.cupState.roundScores[b] || 0) - (this.cupState.roundScores[a] || 0));
-              ranked.forEach((pl, idx) => { this.cupState.cupPoints[pl] = (this.cupState.cupPoints[pl] || 0) + (ptsTable[idx] || 1); });
-              this.cupState.roundScores = {}; this.cupState.playerIndex = 0; this.cupState.roundIndex++;
-            }
-            document.getElementById('gameOverHeading').textContent = `${curPlayer} SCORED ${cleanScore}!`;
-            document.getElementById('gameOverStats').textContent = `CUP ROUND ${Math.min(this.cupState.totalRounds, this.cupState.roundIndex + 1)} / ${this.cupState.totalRounds}  |  +${starsEarned} ★`;
+            this.cupState.roundScores[curPlayer] = cleanScore;
+            this.saveData.stars += Math.max(5, Math.floor(cleanScore / 20));
+            this.persistSaveData(); this.refreshHubUI();
+            this.mode = 'GAME_OVER'; this.controlsFooter.innerHTML = ''; this.audio.playLevelUp();
+            document.getElementById('gameOverHeading').textContent = `${curPlayer} FINISHED!`;
+            document.getElementById('gameOverStats').textContent = `SCORE: ${String(cleanScore).padStart(5, '0')}`;
+            document.getElementById('newRecordBadge').classList.add('hidden');
             document.getElementById('playAgainBtn').classList.add('hidden');
             const nextCupBtn = document.getElementById('nextCupMatchBtn');
             nextCupBtn.classList.remove('hidden');
             nextCupBtn.onclick = () => {
-              nextCupBtn.classList.add('hidden'); document.getElementById('playAgainBtn').classList.remove('hidden');
-              this.gameOverModal.classList.add('hidden'); this.updateCupStandingsUI(); document.getElementById('cupOverlay').classList.remove('hidden');
+              this.gameOverModal.classList.add('hidden');
+              nextCupBtn.classList.add('hidden');
+              document.getElementById('playAgainBtn').classList.remove('hidden');
+              this.cupState.playerIndex++;
+              if (this.cupState.playerIndex >= this.cupState.players.length) {
+                const ranked = [...this.cupState.players].sort((a, b) => (this.cupState.roundScores[b] || 0) - (this.cupState.roundScores[a] || 0));
+                const ptsAward = [10, 6, 4, 2, 1, 0];
+                ranked.forEach((p, idx) => { this.cupState.cupPoints[p] = (this.cupState.cupPoints[p] || 0) + (ptsAward[idx] || 0); });
+                this.cupState.roundIndex++; this.cupState.playerIndex = 0; this.cupState.roundScores = {};
+              }
+              this.returnToHub();
+              document.getElementById('cupOverlay').classList.remove('hidden');
+              this.updateCupStandingsUI();
             };
-            document.getElementById('newRecordBadge').classList.toggle('hidden', !isNewRecord);
             this.gameOverModal.classList.remove('hidden');
             return;
           }
-          document.getElementById('gameOverHeading').textContent = isNewRecord ? '🏆 NEW HIGH SCORE!' : 'GAME OVER';
-          document.getElementById('gameOverStats').textContent = `SCORE: ${String(cleanScore).padStart(5, '0')}  |  +${starsEarned} ★ STARS`;
-          document.getElementById('newRecordBadge').classList.toggle('hidden', !isNewRecord);
+
+          if (this.playerCount === 2 && !this.activeGame.isSimultaneous2P && this.currentTurn === 1) {
+            this.p1TurnScore = cleanScore; this.mode = 'TURN_BREAK'; this.controlsFooter.innerHTML = ''; this.audio.playLevelUp();
+            document.getElementById('turnTitle').textContent = 'PLAYER 1 FINISHED!';
+            document.getElementById('turnStats').textContent = `P1 SCORE: ${String(cleanScore).padStart(5, '0')}`;
+            document.getElementById('turnHint').textContent = `PASS CONTROLS TO PLAYER 2 TO BEAT ${cleanScore}!`;
+            this.turnModal.classList.remove('hidden');
+            return;
+          }
+
+          if (this.playerCount === 2 && !this.activeGame.isSimultaneous2P && this.currentTurn === 2) {
+            this.endSimultaneous2P(this.p1TurnScore, cleanScore, 'PTS');
+            return;
+          }
+
+          this.mode = 'GAME_OVER'; this.controlsFooter.innerHTML = ''; this.audio.playGameOver();
+          const prevBest = this.saveData.bests[gameId] || 0;
+          let isRecord = false;
+          if (cleanScore > prevBest) {
+            this.saveData.bests[gameId] = cleanScore;
+            if (!this.saveData.holders) this.saveData.holders = {};
+            this.saveData.holders[gameId] = this.saveData.playerName || 'ACE';
+            isRecord = true;
+          }
+          const earnedStars = gameId === 'reindeer' ? cleanScore * 3 : Math.max(1, Math.floor(cleanScore / 25));
+          this.saveData.stars += earnedStars;
+          this.recordQuestProgress(gameId, cleanScore);
+          this.persistSaveData(); this.refreshHubUI();
+
+          const heading = document.getElementById('gameOverHeading');
+          heading.textContent = isRecord ? 'NEW RECORD!' : 'ROUND COMPLETE';
+          heading.className = isRecord ? '' : 'danger';
+          document.getElementById('newRecordBadge').classList.toggle('hidden', !isRecord);
+          document.getElementById('gameOverStats').textContent = `SCORE: ${String(cleanScore).padStart(5, '0')}  |  +${earnedStars} ★ STARS`;
+          this.hudBestVal.textContent = String(this.saveData.bests[gameId]).padStart(5, '0');
           this.gameOverModal.classList.remove('hidden');
         }
 
-        endSimultaneous2P(p1Score, p2Score, unit = 'PTS') {
-          this.mode = 'GAMEOVER'; this.audio.playGameOver(); this.renderContextualButtons();
+        endSimultaneous2P(p1Score, p2Score, unitLabel = 'PTS') {
           const s1 = Math.max(0, Math.floor(p1Score)); const s2 = Math.max(0, Math.floor(p2Score));
-          const topScore = Math.max(s1, s2); const starsEarned = Math.max(1, Math.floor(topScore / 20));
-          this.saveData.stars += starsEarned;
-          let isNewRecord = false;
-          if (topScore > (this.saveData.bests[this.activeGame.id] || 0)) { this.saveData.bests[this.activeGame.id] = topScore; isNewRecord = true; }
+          const gameId = this.activeGame.id;
+          this.mode = 'GAME_OVER'; this.controlsFooter.innerHTML = ''; this.audio.playLevelUp();
+          const topScore = Math.max(s1, s2);
+          if (topScore > (this.saveData.bests[gameId] || 0)) {
+            this.saveData.bests[gameId] = topScore;
+            if (!this.saveData.holders) this.saveData.holders = {};
+            this.saveData.holders[gameId] = s1 >= s2 ? `${this.saveData.playerName || 'P1'}` : 'PLAYER 2';
+          }
+          const earnedStars = gameId === 'reindeer' ? topScore * 3 : Math.max(2, Math.floor((s1 + s2) / 30));
+          this.saveData.stars += earnedStars;
           this.persistSaveData(); this.refreshHubUI();
-          document.getElementById('gameOverHeading').textContent = s1 > s2 ? '🏆 PLAYER 1 WINS!' : s2 > s1 ? '🏆 PLAYER 2 WINS!' : '🤝 TIE GAME!';
-          document.getElementById('gameOverStats').textContent = `P1: ${s1} ${unit}  VS  P2: ${s2} ${unit}  |  +${starsEarned} ★`;
-          document.getElementById('newRecordBadge').classList.toggle('hidden', !isNewRecord);
+          const heading = document.getElementById('gameOverHeading');
+          heading.className = '';
+          heading.textContent = s1 > s2 ? 'PLAYER 1 WINS!' : s2 > s1 ? 'PLAYER 2 WINS!' : 'TIE MATCH!';
+          document.getElementById('newRecordBadge').classList.add('hidden');
+          document.getElementById('gameOverStats').textContent = `P1: ${s1} ${unitLabel}  VS  P2: ${s2} ${unitLabel}  |  +${earnedStars} ★ STARS`;
           this.gameOverModal.classList.remove('hidden');
         }
 
         returnToHub() {
-          this.audio.playSelect(); this.mode = 'HUB'; this.activeGame = null; this.currentTurn = 1;
-          this.headerTitle.textContent = 'NORTH POLE';
-          this.hudP1Box.style.display = 'none'; this.hudP2Box.style.display = 'none'; this.hudWaveBox.style.display = 'none';
-          this.hudExtraBox.style.display = 'none'; this.hudBestBox.style.display = 'none';
-          this.backToHubBtn.classList.add('hidden');
+          this.audio.playSelect(); this.mode = 'HUB'; this.activeGame = null;
           this.introModal.classList.add('hidden'); this.turnModal.classList.add('hidden'); this.gameOverModal.classList.add('hidden');
-          this.hubOverlay.classList.remove('hidden'); this.refreshHubUI(); this.renderContextualButtons();
+          this.hubOverlay.classList.remove('hidden'); this.backToHubBtn.classList.add('hidden');
+          this.hudP1Box.style.display = 'none'; this.hudP2Box.style.display = 'none';
+          this.hudWaveBox.style.display = 'none'; this.hudExtraBox.style.display = 'none'; this.hudBestBox.style.display = 'none';
+          this.headerTitle.textContent = 'NORTH POLE';
+          this.controlsFooter.innerHTML = '<span style="font-size:0.78rem; color:#e2e8f0;">Select 1P or 2P mode and choose any sport or holiday game above</span>';
+          this.refreshHubUI();
         }
 
-        updateSnow(dt, W, H) {
+        update(dt) {
+          this.frameCount++;
+          const W = this.logicalWidth; const H = this.logicalHeight;
           for (const f of this.snowflakes) {
             f.x += f.vx * dt; f.y += f.vy * dt;
             if (f.y > H) { f.y = -4; f.x = Math.random() * W; }
             if (f.x < 0) f.x += W;
           }
+          if (this.mode === 'PLAYING' && this.activeGame) this.activeGame.update(dt, W, H);
+          if (!this.trackerOverlay.classList.contains('hidden')) {
+            this.santaTracker.drawWorldMap(document.getElementById('santaMapCanvas'), this.frameCount);
+          }
         }
 
-        drawSnow(ctx) {
-          for (const f of this.snowflakes) {
-            ctx.fillStyle = f.size > 1 ? 'rgba(255, 255, 255, 0.85)' : 'rgba(226, 232, 240, 0.65)';
-            ctx.beginPath(); ctx.arc(f.x, f.y, f.size * 0.72, 0, Math.PI * 2); ctx.fill();
+        draw() {
+          const ctx = this.ctx;
+          const W = this.logicalWidth; const H = this.logicalHeight;
+          ctx.save();
+          if (this.hdScale) ctx.scale(this.hdScale, this.hdScale);
+          if (this.mode === 'PLAYING' && this.activeGame) {
+            this.activeGame.draw(ctx, W, H, this.stars, this.frameCount);
+          } else {
+            draw16BitAuroraSky(ctx, W, H, this.stars, this.frameCount, this.frameCount * 0.4);
+            ctx.fillStyle = '#ffffff'; ctx.fillRect(0, H - 14, W, 14);
           }
+          ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+          for (const f of this.snowflakes) {
+            ctx.beginPath(); ctx.arc(f.x, f.y, f.size * 0.65, 0, Math.PI * 2); ctx.fill();
+          }
+          ctx.restore();
         }
 
         start() {
           this.lastTime = performance.now();
           const loop = (now) => {
-            const dt = Math.min(0.05, (now - this.lastTime) / 1000);
-            this.lastTime = now; this.frameCount++;
-            const W = this.logicalWidth; const H = this.logicalHeight;
-            this.updateSnow(dt, W, H);
-            if (!this.trackerOverlay.classList.contains('hidden') && this.frameCount % 6 === 0) this.updateTrackerUI();
-            this.ctx.save();
-            const scale = this.hdScale || 2.2;
-            this.ctx.scale(scale, scale);
-            if (this.mode === 'PLAYING' && this.activeGame) {
-              this.activeGame.update(dt, W, H);
-              this.activeGame.draw(this.ctx, W, H, this.stars, this.frameCount);
-              this.drawSnow(this.ctx);
-            } else {
-              draw16BitAuroraSky(this.ctx, W, H, this.stars, this.frameCount, this.frameCount * 0.6);
-              this.drawSnow(this.ctx);
-            }
-            this.ctx.restore();
+            const dt = Math.min(0.05, Math.max(0.001, (now - this.lastTime) / 1000));
+            this.lastTime = now;
+            this.update(dt);
+            this.draw();
             requestAnimationFrame(loop);
           };
           requestAnimationFrame(loop);
@@ -3779,7 +3986,6 @@
   </html>
   </template>
 
-  <!-- Portal Navigation & Launch Controller -->
   <script>
     (function () {
       'use strict';
@@ -3788,49 +3994,64 @@
       const gamesLibraryView = document.getElementById('gamesLibraryView');
       const faqTabView = document.getElementById('faqTabView');
       const gamePlayerModal = document.getElementById('gamePlayerModal');
+      const gameStageWrapper = document.getElementById('gameStageWrapper');
       const northPoleFrame = document.getElementById('northPoleFrame');
       const northPoleAppTemplate = document.getElementById('northPoleAppTemplate');
 
       const portalToast = document.getElementById('portalToast');
       const portalToastIcon = document.getElementById('portalToastIcon');
       const portalToastText = document.getElementById('portalToastText');
-      let toastTimer = null;
+      let toastTimeout = null;
 
-      function showToast(text, icon = '✨') {
-        portalToastText.textContent = text;
+      function showPortalToast(text, icon = '✨') {
         portalToastIcon.textContent = icon;
+        portalToastText.textContent = text;
         portalToast.classList.remove('opacity-0', 'translate-y-3');
         portalToast.classList.add('opacity-100', 'translate-y-0');
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => {
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
           portalToast.classList.add('opacity-0', 'translate-y-3');
           portalToast.classList.remove('opacity-100', 'translate-y-0');
-        }, 2600);
+        }, 2800);
       }
 
-      function setActiveNavButton(activeTab) {
-        const navMap = {
-          home: document.getElementById('navHomeBtn'),
-          games: document.getElementById('navGamesBtn'),
-          faq: document.getElementById('navFaqBtn')
-        };
-        Object.entries(navMap).forEach(([key, btn]) => {
-          if (!btn) return;
-          if (key === activeTab) {
-            btn.classList.add('bg-slate-800', 'text-white', 'border', 'border-slate-700');
-            btn.classList.remove('text-slate-300');
-          } else {
-            btn.classList.remove('bg-slate-800', 'text-white', 'border', 'border-slate-700');
-            btn.classList.add('text-slate-300');
-          }
-        });
+      function setActiveNavTab(activeTab) {
+        const navHomeBtn = document.getElementById('navHomeBtn');
+        const navGamesBtn = document.getElementById('navGamesBtn');
+        const navFaqBtn = document.getElementById('navFaqBtn');
+        const baseCls = 'px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors';
+        const inactiveCls = `${baseCls} text-slate-300 hover:text-white hover:bg-slate-800/80`;
+        const activeCls = `${baseCls} text-sky-300 bg-sky-500/15 border border-sky-400/30`;
+
+        navHomeBtn.className = activeTab === 'home' ? activeCls : inactiveCls;
+        navGamesBtn.className = activeTab === 'games' ? activeCls : inactiveCls;
+        navFaqBtn.className = activeTab === 'faq' ? activeCls : inactiveCls;
       }
 
-      function switchMainTab(tab) {
-        portalHomeView.classList.toggle('hidden', tab !== 'home');
-        gamesLibraryView.classList.toggle('hidden', tab !== 'games');
-        faqTabView.classList.toggle('hidden', tab !== 'faq');
-        setActiveNavButton(tab);
+      function showHomeView() {
+        closeGamePlayer(false);
+        gamesLibraryView.classList.add('hidden');
+        faqTabView.classList.add('hidden');
+        portalHomeView.classList.remove('hidden');
+        setActiveNavTab('home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function showGamesLibraryView() {
+        closeGamePlayer(false);
+        portalHomeView.classList.add('hidden');
+        faqTabView.classList.add('hidden');
+        gamesLibraryView.classList.remove('hidden');
+        setActiveNavTab('games');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function showFaqTabView() {
+        closeGamePlayer(false);
+        portalHomeView.classList.add('hidden');
+        gamesLibraryView.classList.add('hidden');
+        faqTabView.classList.remove('hidden');
+        setActiveNavTab('faq');
         window.scrollTo({ top: 0, behavior: 'smooth' });
       }
 
@@ -3838,89 +4059,79 @@
         northPoleFrame.srcdoc = northPoleAppTemplate.innerHTML;
       }
 
-      function openNorthPoleOverlay() {
-        switchMainTab('games');
-        mountNorthPoleGame();
+      function openNorthPoleGame() {
         gamePlayerModal.classList.remove('hidden');
         document.body.style.overflow = 'hidden';
-        setTimeout(() => {
-          try {
-            northPoleFrame.focus();
-            if (northPoleFrame.contentWindow) northPoleFrame.contentWindow.focus();
-          } catch (e) {}
-        }, 120);
+        mountNorthPoleGame();
       }
 
-      function closeNorthPoleOverlay() {
+      function closeGamePlayer(returnToGames = true) {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
         gamePlayerModal.classList.add('hidden');
         document.body.style.overflow = '';
-        northPoleFrame.srcdoc = '<html><body style="background:#050a14;"></body></html>';
+        northPoleFrame.srcdoc = 'about:blank';
+        if (returnToGames) {
+          portalHomeView.classList.add('hidden');
+          faqTabView.classList.add('hidden');
+          gamesLibraryView.classList.remove('hidden');
+          setActiveNavTab('games');
+        }
       }
 
-      document.getElementById('brandHomeBtn').addEventListener('click', () => switchMainTab('home'));
-      document.getElementById('navHomeBtn').addEventListener('click', () => switchMainTab('home'));
-      document.getElementById('navGamesBtn').addEventListener('click', () => switchMainTab('games'));
-      document.getElementById('navFaqBtn').addEventListener('click', () => switchMainTab('faq'));
-      document.getElementById('backToHomeFromLibraryBtn').addEventListener('click', () => switchMainTab('home'));
-      document.getElementById('backToHomeFromFaqBtn').addEventListener('click', () => switchMainTab('home'));
+      // Navigation Handlers
+      document.getElementById('brandHomeBtn').addEventListener('click', showHomeView);
+      document.getElementById('navHomeBtn').addEventListener('click', showHomeView);
+      document.getElementById('navGamesBtn').addEventListener('click', showGamesLibraryView);
+      document.getElementById('navFaqBtn').addEventListener('click', showFaqTabView);
+      document.getElementById('headerQuickLaunchBtn').addEventListener('click', openNorthPoleGame);
+      document.getElementById('heroPlayNowBtn').addEventListener('click', showGamesLibraryView);
+      document.getElementById('heroDirectArcadeBtn').addEventListener('click', openNorthPoleGame);
+      document.getElementById('backToHomeFromLibraryBtn').addEventListener('click', showHomeView);
+      document.getElementById('backToHomeFromFaqBtn').addEventListener('click', showHomeView);
+      document.getElementById('launchNorthPoleBtn').addEventListener('click', openNorthPoleGame);
 
-      document.getElementById('heroPlayNowBtn').addEventListener('click', () => switchMainTab('games'));
-      document.getElementById('headerQuickLaunchBtn').addEventListener('click', openNorthPoleOverlay);
-      document.getElementById('heroDirectArcadeBtn').addEventListener('click', openNorthPoleOverlay);
-      document.getElementById('launchNorthPoleBtn').addEventListener('click', openNorthPoleOverlay);
+      // Game Player Modal Controls
+      document.getElementById('modalBackToGamesBtn').addEventListener('click', () => closeGamePlayer(true));
 
-      document.getElementById('modalBackToGamesBtn').addEventListener('click', closeNorthPoleOverlay);
       document.getElementById('modalRestartBtn').addEventListener('click', () => {
         mountNorthPoleGame();
-        showToast('North Pole Arcade restarted!', '↻');
+        showPortalToast('North Pole restarted!', '↻');
       });
 
       document.getElementById('modalFullscreenBtn').addEventListener('click', () => {
-        const el = gamePlayerModal;
         if (!document.fullscreenElement) {
-          if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
-        } else if (document.exitFullscreen) {
+          gameStageWrapper.requestFullscreen().catch(() => {
+            showPortalToast('Fullscreen blocked by browser settings', '⛶');
+          });
+        } else {
           document.exitFullscreen().catch(() => {});
         }
       });
 
-      document.querySelectorAll('.faq-trigger').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const item = btn.closest('.faq-item');
-          if (!item) return;
-          const isOpen = item.classList.contains('open');
-          document.querySelectorAll('.faq-item').forEach((other) => other.classList.remove('open'));
-          if (!isOpen) item.classList.add('open');
+      // FAQ Accordion
+      document.querySelectorAll('.faq-trigger').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          const item = trigger.closest('.faq-item');
+          if (item) item.classList.toggle('open');
         });
       });
 
+      // Copy Contact Email
       document.getElementById('copyContactEmailBtn').addEventListener('click', () => {
         const email = 'krcasatelli14@gmail.com';
-        const fallbackCopy = () => {
-          const ta = document.createElement('textarea');
-          ta.value = email;
-          ta.style.position = 'fixed';
-          ta.style.opacity = '0';
-          document.body.appendChild(ta);
-          ta.select();
-          try {
-            document.execCommand('copy');
-            showToast('Copied krcasatelli14@gmail.com to clipboard!', '📋');
-          } catch (e) {
-            showToast('Email: krcasatelli14@gmail.com', '✉️');
-          }
-          document.body.removeChild(ta);
-        };
-        fallbackCopy();
+        const tempInput = document.createElement('input');
+        tempInput.value = email;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showPortalToast('Copied krcasatelli14@gmail.com to clipboard!', '📋');
       });
 
-      window.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape' && !gamePlayerModal.classList.contains('hidden')) {
-          closeNorthPoleOverlay();
-        }
-      });
-
-      setActiveNavButton('home');
+      // Default active tab highlight
+      setActiveNavTab('home');
     })();
   </script>
 </body>
