@@ -1,0 +1,1329 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>CREWPLAY — Game Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Plus+Jakarta+Sans:wght@600;700;800&family=Press+Start+2P&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background-color: #080c18;
+      color: #f8fafc;
+      font-family: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+      overflow-x: hidden;
+    }
+
+    .retro-pixel-font {
+      font-family: 'Press Start 2P', monospace;
+      letter-spacing: 0.04em;
+    }
+
+    /* Ambient Retro Arcade Grid + Glow Background */
+    .portal-bg {
+      background-color: #090d16;
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(56, 189, 248, 0.14), transparent 36%),
+        radial-gradient(circle at 82% 18%, rgba(99, 102, 241, 0.14), transparent 38%),
+        radial-gradient(circle at 50% 85%, rgba(16, 185, 129, 0.08), transparent 45%);
+    }
+
+    .glass-card {
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.14);
+      backdrop-filter: blur(14px);
+    }
+
+    .glass-card-hover {
+      transition: transform 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+    }
+    .glass-card-hover:hover {
+      transform: translateY(-3px);
+      border-color: rgba(56, 189, 248, 0.42);
+      box-shadow: 0 18px 40px -15px rgba(14, 165, 233, 0.25);
+    }
+
+    .retro-btn {
+      transition: transform 0.14s ease, filter 0.14s ease, box-shadow 0.14s ease;
+    }
+    .retro-btn:hover {
+      transform: translateY(-1px);
+      filter: brightness(1.06);
+    }
+    .retro-btn:active {
+      transform: translateY(1px);
+    }
+
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.6);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(100, 116, 139, 0.45);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(148, 163, 184, 0.7);
+    }
+
+    .faq-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.25s ease;
+    }
+    .faq-item.open .faq-content {
+      grid-template-rows: 1fr;
+    }
+    .faq-inner {
+      overflow: hidden;
+    }
+    .faq-item.open .faq-chevron {
+      transform: rotate(180deg);
+    }
+  </style>
+</head>
+<body class="portal-bg text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+
+  <!-- Toast Notification Banner -->
+  <div id="portalToast" class="fixed bottom-5 right-5 z-[120] pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+    <div id="portalToastInner" class="px-4 py-3 rounded-xl bg-slate-900/95 border border-sky-400/40 text-sky-100 text-sm font-semibold shadow-2xl flex items-center gap-2.5">
+      <span id="portalToastIcon">✨</span>
+      <span id="portalToastText">Notification</span>
+    </div>
+  </div>
+
+  <!-- Top Portal Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/80 backdrop-blur-xl">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <button id="brandHomeBtn" type="button" class="flex items-center gap-2.5 text-left group">
+        <span class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-400 to-indigo-600 flex items-center justify-center text-white font-black shadow-lg shadow-sky-500/20 group-hover:scale-105 transition-transform">
+          🎮
+        </span>
+        <span class="font-black text-lg sm:text-xl tracking-tight text-white">
+          CREW<span class="text-sky-400">PLAY</span>
+        </span>
+      </button>
+
+      <nav class="flex items-center gap-1.5 sm:gap-2.5">
+        <button id="navHomeBtn" type="button" class="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors">
+          Home
+        </button>
+        <button id="navGamesBtn" type="button" class="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors">
+          Games
+        </button>
+        <button id="navFaqBtn" type="button" class="px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-300 hover:text-white hover:bg-slate-800/80 transition-colors">
+          Questions &amp; Answers
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- MAIN PORTAL LANDING VIEW -->
+  <main id="portalHomeView" class="max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-16">
+    <!-- Hero Section -->
+    <section class="relative overflow-hidden rounded-3xl glass-card p-7 sm:p-12 mb-10 border border-slate-800/90">
+      <div class="absolute -top-24 -right-24 w-80 h-80 rounded-full bg-sky-500/15 blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-24 -left-24 w-80 h-80 rounded-full bg-indigo-500/15 blur-3xl pointer-events-none"></div>
+
+      <div class="relative z-10 max-w-3xl">
+        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sky-500/15 border border-sky-400/30 text-sky-300 text-xs font-bold uppercase tracking-wider mb-5">
+          <span>❄️ WINTERFEST + 🦛 HIPPO RAPIDS</span>
+          <span class="text-sky-500">•</span>
+          <span>1P &amp; 2P LOCAL ARCADE</span>
+        </div>
+
+        <h1 class="text-3xl sm:text-5xl font-black text-white tracking-tight leading-[1.15] mb-5">
+          What is <span class="text-sky-400">CREWPLAY</span>?
+        </h1>
+
+        <p class="text-base sm:text-lg text-slate-300 leading-relaxed mb-4 max-w-2xl">
+          <strong class="text-white">CREWPLAY</strong> is an instant-play browser arcade built for solo high-score runs, shared-keyboard 2-player battles, and friendly Crew Cup tournaments—no downloads, accounts, or installs required.
+        </p>
+
+        <p class="text-sm sm:text-base text-slate-300 leading-relaxed mb-8 max-w-2xl">
+          Jump straight into <strong class="text-amber-300">Hippo Rapids: Tub Rush</strong> or explore our <strong class="text-sky-300">North Pole Winterfest</strong> collection with 11 holiday sports and mini-games!
+        </p>
+
+        <div class="flex flex-wrap items-center gap-3.5">
+          <button id="heroPlayNowBtn" type="button" class="retro-btn px-7 py-4 rounded-2xl font-black text-base sm:text-lg bg-gradient-to-r from-sky-400 via-blue-500 to-indigo-600 text-white shadow-xl shadow-sky-500/25 flex items-center gap-2.5">
+            <span>▶ Browse Games</span>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Seasonal Roadmap -->
+    <section class="mb-10">
+      <div class="mb-5">
+        <div class="text-xs font-bold uppercase tracking-widest text-sky-400">Evolving All Year Long</div>
+        <h2 class="text-2xl sm:text-3xl font-black text-white mt-1">How CREWPLAY Changes With Seasons &amp; Holidays</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <div class="glass-card glass-card-hover rounded-2xl p-6 border border-sky-400/35 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center text-2xl mb-4">❄️</div>
+            <h3 class="text-lg font-extrabold text-white mb-2">Winter &amp; Holidays</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Live now! Dive into the North Pole hub with 11 winter sports, Santa Radar, candy canes, and festive chiptune tracks.
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs font-bold text-emerald-300">
+            <span>Winterfest Edition</span>
+            <span>● ACTIVE NOW</span>
+          </div>
+        </div>
+
+        <div class="glass-card glass-card-hover rounded-2xl p-6 border border-amber-400/35 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-amber-500/15 border border-amber-400/30 flex items-center justify-center text-2xl mb-4">🦛</div>
+            <h3 class="text-lg font-extrabold text-white mb-2">Hippo Rapids</h3>
+            <p class="text-sm text-slate-300 leading-relaxed">
+              Live now! Steer your inner tube through 4 wild river biomes, unlock hats &amp; tub skins, and play 1P or 2P locally.
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs font-bold text-amber-300">
+            <span>Tub Rush Arcade</span>
+            <span>● NEW LIVE</span>
+          </div>
+        </div>
+
+        <div class="glass-card glass-card-hover rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-400/30 flex items-center justify-center text-2xl mb-4">🌷</div>
+            <h3 class="text-lg font-extrabold text-white mb-2">Spring &amp; Easter</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">
+              Blooming meadow arenas, egg-hunt speedruns, pastel gear unlocks, and fresh springtime 2P challenges.
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs font-semibold text-emerald-300">
+            <span>Spring Bloom</span>
+            <span>Seasonal Rotation</span>
+          </div>
+        </div>
+
+        <div class="glass-card glass-card-hover rounded-2xl p-6 flex flex-col justify-between">
+          <div>
+            <div class="w-12 h-12 rounded-2xl bg-purple-500/15 border border-purple-400/30 flex items-center justify-center text-2xl mb-4">🎃</div>
+            <h3 class="text-lg font-extrabold text-white mb-2">Fall &amp; Halloween</h3>
+            <p class="text-sm text-slate-400 leading-relaxed">
+              Spooky haunted mini-games, pumpkin-patch races, eerie synth remixes, and costumed crew gear.
+            </p>
+          </div>
+          <div class="mt-5 pt-4 border-t border-slate-800/80 flex items-center justify-between text-xs font-semibold text-purple-300">
+            <span>Spooky Season</span>
+            <span>Seasonal Rotation</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer class="mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-400">
+      <div><strong class="text-white">CREWPLAY</strong> — Seasonal &amp; Holiday Arcade Portal</div>
+      <div class="font-bold text-sky-300">Created &amp; Built by Kenzie Casatelli 🎮</div>
+    </footer>
+  </main>
+
+  <!-- GAMES LIBRARY VIEW (#gamesLibraryView) -->
+  <section id="gamesLibraryView" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div>
+        <button id="backToHomeFromLibraryBtn" type="button" class="text-xs font-bold uppercase tracking-wider text-sky-400 hover:text-sky-300 mb-2 inline-flex items-center gap-1.5">
+          <span>← Back to Home</span>
+        </button>
+        <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight">Games</h1>
+        <p class="text-slate-400 text-sm sm:text-base mt-1">Select a game below to launch immediately in full-screen arcade mode.</p>
+      </div>
+    </div>
+
+    <!-- 1. North Pole Featured Game Card -->
+    <div class="rounded-3xl glass-card border border-sky-400/30 overflow-hidden shadow-2xl shadow-sky-950/40 mb-8">
+      <div class="p-6 sm:p-9 bg-gradient-to-br from-sky-950/80 via-slate-900/90 to-indigo-950/80 flex flex-col lg:flex-row lg:items-center justify-between gap-7">
+        <div class="space-y-4 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-sky-500/20 text-sky-300 border border-sky-400/40">
+              ❄️ Winter Holiday Featured
+            </span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+              11 Retro Mini-Games
+            </span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-400/30">
+              1P &amp; 2P Local
+            </span>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-3 tracking-tight">
+            <span>❄️ NORTH POLE</span>
+          </h2>
+
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Compete across 11 retro arcade North Pole events—including <strong class="text-white">Reindeer Flight</strong>, <strong class="text-white">Chimney Drop</strong>, <strong class="text-white">Toy Factory</strong>, <strong class="text-white">Ice Hockey</strong>, <strong class="text-white">Snowball Dodgeball</strong>, and <strong class="text-white">Big Air Pro</strong>. Earn Stars, unlock custom gear, and track Santa live!
+          </p>
+
+          <div class="flex flex-wrap gap-2 pt-1 text-xs text-slate-300">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80">🦌 Reindeer Flight</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80">🎁 Chimney Drop</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80">🏒 Ice Hockey</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80">🏂 Big Air Pro</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80">+7 More</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+          <button id="launchNorthPoleBtn" type="button" class="retro-btn px-8 py-4 rounded-2xl font-black text-lg bg-gradient-to-r from-emerald-400 via-teal-500 to-sky-500 text-slate-950 flex items-center justify-center gap-3">
+            <span>▶ Play North Pole</span>
+          </button>
+          <span class="text-xs text-slate-400 text-center lg:text-right">Instant launch • Keyboard &amp; Touch ready</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- 2. Hippo Rapids: Tub Rush Featured Game Card -->
+    <div class="rounded-3xl glass-card border border-amber-400/35 overflow-hidden shadow-2xl shadow-amber-950/30 mb-8">
+      <div class="p-6 sm:p-9 bg-gradient-to-br from-cyan-950/85 via-slate-900/90 to-teal-950/85 flex flex-col lg:flex-row lg:items-center justify-between gap-7">
+        <div class="space-y-4 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2.5">
+            <span class="px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-400/40">
+              🌊 New Arcade Addition
+            </span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-cyan-500/15 text-cyan-300 border border-cyan-400/30">
+              4 River Biomes &amp; Tub Shop
+            </span>
+            <span class="px-3 py-1 rounded-full text-xs font-bold bg-pink-500/15 text-pink-300 border border-pink-400/30">
+              1P &amp; 2P Local
+            </span>
+          </div>
+
+          <h2 class="text-2xl sm:text-3xl font-black text-white flex items-center gap-3 tracking-tight">
+            <span>🦛 HIPPO RAPIDS: TUB RUSH</span>
+          </h2>
+
+          <p class="text-slate-300 text-sm sm:text-base leading-relaxed">
+            Ride the wild rapids! Steer your inner tube past <strong class="text-white">thorns, crocs, whirlpools &amp; piranhas</strong>, launch off <strong class="text-white">log ramps</strong>, collect watermelon streaks, and spend coins in the <strong class="text-white">Tub Shop</strong> for upgrades, skins, and hippo hats.
+          </p>
+
+          <div class="flex flex-wrap gap-2 pt-1 text-xs text-slate-300">
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80">🌴 Sunny Jungle</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80">💎 Crystal Caverns</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80">🌋 Lava Rapids</span>
+            <span class="px-2.5 py-1 rounded-lg bg-slate-800/90 border border-slate-700/80">🐸 Firefly Bayou</span>
+          </div>
+        </div>
+
+        <div class="flex flex-col sm:flex-row lg:flex-col items-stretch sm:items-center lg:items-end gap-3 shrink-0">
+          <button id="launchHippoRapidsBtn" type="button" class="retro-btn px-8 py-4 rounded-2xl font-black text-lg bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 text-slate-950 flex items-center justify-center gap-3">
+            <span>▶ Play Hippo Rapids</span>
+          </button>
+          <span class="text-xs text-slate-400 text-center lg:text-right">Instant launch • Keyboard &amp; Touch ready</span>
+        </div>
+      </div>
+    </div>
+
+    <footer class="mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-400">
+      <div><strong class="text-white">CREWPLAY</strong> — Seasonal &amp; Holiday Arcade Portal</div>
+      <div class="font-bold text-sky-300">Created &amp; Built by Kenzie Casatelli 🎮</div>
+    </footer>
+  </section>
+
+  <!-- QUESTIONS & ANSWERS TAB VIEW (#faqTabView) -->
+  <section id="faqTabView" class="hidden max-w-5xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-8">
+      <div>
+        <button id="backToHomeFromFaqBtn" type="button" class="text-xs font-bold uppercase tracking-wider text-sky-400 hover:text-sky-300 mb-2 inline-flex items-center gap-1.5">
+          <span>← Back to Home</span>
+        </button>
+        <h1 class="text-3xl sm:text-4xl font-black text-white tracking-tight">Questions &amp; Answers</h1>
+        <p class="text-slate-400 text-sm sm:text-base mt-1">Everything you need to know about playing CREWPLAY, seasonal updates, multiplayer, and saving progress.</p>
+      </div>
+    </div>
+
+    <div class="space-y-6">
+      <div class="glass-card rounded-2xl p-6 sm:p-7 border border-slate-800/90">
+        <div class="space-y-3" id="faqAccordionList">
+          <div class="faq-item rounded-xl bg-slate-900/80 border border-slate-800 overflow-hidden open">
+            <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/50 transition-colors">
+              <span class="font-bold text-sm sm:text-base text-white">How do I play Hippo Rapids: Tub Rush in 1P and 2P modes?</span>
+              <svg class="faq-chevron w-5 h-5 text-sky-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <div class="px-5 pb-4 text-sm text-slate-300 leading-relaxed border-t border-slate-800/70 pt-3">
+                  Launch <strong class="text-amber-300">Hippo Rapids: Tub Rush</strong> from the header or the <strong class="text-sky-300">Games</strong> tab. In 1P mode, steer with <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-xs">A/D</kbd> or <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-xs">Arrow Keys</kbd> and hop with <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-xs">Space / W / Up</kbd>. In 2P mode, Player 1 uses <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-xs">A / D / W</kbd> and Player 2 uses the <kbd class="px-1.5 py-0.5 rounded bg-slate-800 border border-slate-700 text-xs">Arrow Keys</kbd>.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item rounded-xl bg-slate-900/80 border border-slate-800 overflow-hidden">
+            <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/50 transition-colors">
+              <span class="font-bold text-sm sm:text-base text-white">How does CREWPLAY change for seasons and holidays?</span>
+              <svg class="faq-chevron w-5 h-5 text-sky-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <div class="px-5 pb-4 text-sm text-slate-300 leading-relaxed border-t border-slate-800/70 pt-3">
+                  CREWPLAY updates throughout the year to match the current season and upcoming holidays! During winter, the <strong class="text-sky-300">North Pole Winterfest</strong> collection takes center stage with snow sports and holiday mini-games, alongside year-round arcade hits like <strong class="text-amber-300">Hippo Rapids: Tub Rush</strong>.
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="faq-item rounded-xl bg-slate-900/80 border border-slate-800 overflow-hidden">
+            <button type="button" class="faq-trigger w-full px-5 py-4 text-left flex items-center justify-between gap-4 hover:bg-slate-800/50 transition-colors">
+              <span class="font-bold text-sm sm:text-base text-white">Do my high scores, coins, and unlocked gear save automatically?</span>
+              <svg class="faq-chevron w-5 h-5 text-sky-400 shrink-0 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <polyline points="6 9 12 15 18 9"></polyline>
+              </svg>
+            </button>
+            <div class="faq-content">
+              <div class="faq-inner">
+                <div class="px-5 pb-4 text-sm text-slate-300 leading-relaxed border-t border-slate-800/70 pt-3">
+                  Yes! Your Player Tag, Crew Records, Stars, Hippo Rapids coins, upgrades, tub skins, and hats all save automatically in your browser's local storage.
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Contact Card -->
+      <div class="glass-card rounded-2xl p-6 sm:p-7 border border-slate-800/90 flex flex-col md:flex-row md:items-center justify-between gap-5">
+        <div>
+          <div class="text-xs font-bold uppercase tracking-widest text-sky-400">Contact</div>
+          <h3 class="text-xl font-extrabold text-white mt-1">Have a Question or Seasonal Game Idea?</h3>
+          <p class="text-sm text-slate-300 mt-1">
+            Reach out directly at
+            <a href="https://mail.google.com/mail/?view=cm&fs=1&to=krcasatelli14@gmail.com&su=CREWPLAY%20Question%20or%20Game%20Idea" target="_blank" rel="noopener noreferrer" class="text-sky-300 font-semibold underline decoration-sky-400/50 hover:text-sky-200">krcasatelli14@gmail.com</a>
+          </p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <a href="https://mail.google.com/mail/?view=cm&fs=1&to=krcasatelli14@gmail.com&su=CREWPLAY%20Question%20or%20Game%20Idea" target="_blank" rel="noopener noreferrer" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-sky-500 hover:bg-sky-400 text-slate-950 transition-colors inline-flex items-center gap-2 shadow-lg shadow-sky-500/20">
+            <span>✉️</span>
+            <span>Email krcasatelli14@gmail.com</span>
+          </a>
+          <button id="copyContactEmailBtn" type="button" class="px-4 py-2.5 rounded-xl font-bold text-sm bg-slate-800 hover:bg-slate-700 text-slate-100 border border-slate-700 transition-colors inline-flex items-center gap-2">
+            <span>📋</span>
+            <span>Copy Email</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <footer class="mt-12 pt-6 border-t border-slate-800/80 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm text-slate-400">
+      <div><strong class="text-white">CREWPLAY</strong> — Seasonal &amp; Holiday Arcade Portal</div>
+      <div class="font-bold text-sky-300">Created &amp; Built by Kenzie Casatelli 🎮</div>
+    </footer>
+  </section>
+
+  <!-- FULLSCREEN GAME PLAYER OVERLAY (#gamePlayerModal) -->
+  <div id="gamePlayerModal" class="hidden fixed inset-0 z-50 bg-[#050a14] flex flex-col">
+    <!-- Top Overlay Controls Bar -->
+    <div class="h-14 px-3 sm:px-5 bg-slate-950/95 border-b border-slate-800/90 flex items-center justify-between gap-3 shrink-0 z-20">
+      <div class="flex items-center gap-2 sm:gap-3">
+        <button id="modalBackToGamesBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-800/90 hover:bg-slate-700 text-slate-100 border border-slate-700/90 transition-colors flex items-center gap-1.5">
+          <span>← Back to Games</span>
+        </button>
+        <div class="hidden sm:flex items-center gap-2 pl-2 border-l border-slate-800">
+          <span id="modalGameEmoji" class="text-base">❄️</span>
+          <span id="modalGameTitle" class="font-extrabold text-sm text-white tracking-wide">North Pole — Winter Sports &amp; Holiday Collection</span>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="modalRestartBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-amber-500/15 hover:bg-amber-500/25 text-amber-200 border border-amber-400/30 transition-colors flex items-center gap-1.5">
+          <span>↻ Restart</span>
+        </button>
+        <button id="modalFullscreenBtn" type="button" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold bg-sky-500/15 hover:bg-sky-500/25 text-sky-200 border border-sky-400/30 transition-colors flex items-center gap-1.5">
+          <span>⛶ Fullscreen</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Active Game Iframe Viewport -->
+    <div id="gameStageWrapper" class="relative flex-1 w-full h-full overflow-hidden bg-[#0b132b]">
+      <iframe id="northPoleFrame" title="CREWPLAY Game Viewport" class="w-full h-full border-0 block" allow="autoplay; fullscreen"></iframe>
+    </div>
+  </div>
+
+  <!-- TEMPLATE 1: NORTH POLE ARCADE -->
+  <template id="northPoleAppTemplate">
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>North Pole — Winter Sports &amp; Holiday Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;family=Space+Grotesk:wght@700&amp;display=swap" rel="stylesheet">
+  <style>
+    :root { --bg-deep:#0b132b; --panel-surface:#182852; --panel-elevated:#1f3366; --panel-border:rgba(148,197,255,0.28); --crimson:#ef4444; --crimson-lo:#b91c1c; --pine:#10b981; --pine-lo:#047857; --gold:#fbbf24; --gold-lo:#b45309; --azure:#38bdf8; --azure-lo:#0369a1; --berry:#8b5cf6; --berry-lo:#5b21b6; --snow:#f8fafc; --frost:#e2e8f0; }
+    * { box-sizing:border-box; margin:0; padding:0; user-select:none; -webkit-user-select:none; -webkit-tap-highlight-color:transparent; }
+    html, body { width:100%; height:100%; background:radial-gradient(circle at 50% 0%,#1d356e 0%,var(--bg-deep) 85%); color:var(--snow); font-family:'Plus Jakarta Sans',sans-serif; overflow:hidden; display:flex; flex-direction:column; align-items:center; justify-content:center; }
+    .arcade-shell { width:100%; max-width:1180px; height:100%; max-height:100dvh; display:flex; flex-direction:column; justify-content:space-between; padding:10px 14px 12px; gap:10px; }
+    .arcade-header { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; background:rgba(24,40,82,0.92); border:1px solid var(--panel-border); border-radius:14px; padding:9px 14px; gap:8px; }
+    .brand-group { display:flex; align-items:center; gap:10px; }
+    .brand-badge { width:34px; height:34px; background:linear-gradient(135deg,#0284c7,#1e3a8a); border:1px solid #7dd3fc; border-radius:10px; display:flex; align-items:center; justify-content:center; }
+    .brand-title { font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(1.05rem,2.4vw,1.35rem); color:#7dd3fc; }
+    .header-stats { display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+    .stat-pill { background:rgba(11,19,43,0.78); border:1px solid rgba(148,197,255,0.25); border-radius:10px; padding:4px 10px; display:flex; flex-direction:column; align-items:flex-end; }
+    .stat-lbl { font-size:0.65rem; font-weight:700; color:#bae6fd; }
+    .stat-val { font-family:'Space Grotesk',sans-serif; font-size:0.95rem; font-weight:700; color:#fff; }
+    .header-actions { display:flex; align-items:center; gap:8px; }
+    .viewport-frame { position:relative; flex:1; width:100%; min-height:220px; background:#0b142e; border:1px solid var(--panel-border); border-radius:16px; overflow:hidden; }
+    canvas#arcadeCanvas { display:block; width:100%; height:100%; touch-action:none; }
+    .hub-overlay { position:absolute; inset:0; background:linear-gradient(180deg,rgba(11,19,43,0.78),rgba(11,19,43,0.92)); backdrop-filter:blur(6px); display:flex; flex-direction:column; align-items:center; padding:14px; overflow-y:auto; z-index:6; gap:10px; }
+    .hub-overlay.hidden, .modal-overlay.hidden { display:none; }
+    .hub-top-bar { display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; background:rgba(24,40,82,0.95); border:1px solid rgba(125,211,252,0.35); border-radius:14px; padding:12px 16px; width:100%; max-width:1040px; }
+    .player-toggle-group { display:flex; gap:4px; background:rgba(11,19,43,0.85); padding:4px; border-radius:10px; border:1px solid rgba(148,197,255,0.25); }
+    .mode-pill { font-size:0.78rem; font-weight:700; padding:7px 13px; border-radius:8px; border:none; background:transparent; color:var(--frost); cursor:pointer; }
+    .mode-pill.active-1p { background:linear-gradient(180deg,var(--crimson),var(--crimson-lo)); color:#fff; }
+    .mode-pill.active-2p { background:linear-gradient(180deg,var(--azure),var(--azure-lo)); color:#fff; }
+    .games-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:11px; width:100%; max-width:1040px; padding-bottom:8px; }
+    .game-card { background:linear-gradient(180deg,rgba(30,50,102,0.95),rgba(20,34,71,0.98)); border:1px solid rgba(148,197,255,0.28); border-radius:14px; padding:12px; display:flex; flex-direction:column; justify-content:space-between; gap:9px; cursor:pointer; transition:transform 0.15s ease,border-color 0.15s ease; }
+    .game-card:hover { transform:translateY(-2px); border-color:var(--gold); }
+    .card-title { font-family:'Space Grotesk',sans-serif; font-size:0.95rem; font-weight:700; color:#fff; }
+    .card-desc { font-size:0.78rem; line-height:1.4; color:var(--frost); }
+    .card-play-tag { text-align:center; font-size:0.78rem; font-weight:700; padding:7px 10px; border-radius:9px; color:#fff; }
+    .tag-crimson { background:linear-gradient(180deg,var(--crimson),var(--crimson-lo)); }
+    .tag-pine { background:linear-gradient(180deg,var(--pine),var(--pine-lo)); }
+    .tag-azure { background:linear-gradient(180deg,var(--azure),var(--azure-lo)); }
+    .tag-gold { background:linear-gradient(180deg,#f59e0b,var(--gold-lo)); }
+    .tag-berry { background:linear-gradient(180deg,var(--berry),var(--berry-lo)); }
+    .modal-overlay { position:absolute; inset:0; background:rgba(9,15,36,0.88); backdrop-filter:blur(6px); display:flex; align-items:center; justify-content:center; padding:16px; z-index:8; }
+    .pixel-modal { background:linear-gradient(180deg,var(--panel-elevated),var(--panel-surface)); border:1px solid rgba(251,191,36,0.55); border-radius:16px; padding:22px; max-width:480px; width:100%; display:flex; flex-direction:column; align-items:center; text-align:center; gap:14px; }
+    .pixel-modal h2 { font-family:'Space Grotesk',sans-serif; font-size:1.35rem; color:var(--gold); }
+    .controls-hint-box { background:rgba(11,19,43,0.85); border:1px solid rgba(110,231,183,0.4); border-radius:10px; padding:10px 14px; width:100%; font-size:0.8rem; font-weight:600; color:#6ee7b7; }
+    .controls-footer { min-height:48px; display:flex; align-items:center; justify-content:center; gap:10px; flex-wrap:wrap; }
+    .btn-16bit { font-family:'Plus Jakarta Sans',sans-serif; font-weight:700; font-size:0.82rem; padding:9px 14px; border:1px solid rgba(255,255,255,0.2); border-radius:10px; color:#fff; cursor:pointer; }
+    .btn-sm { font-size:0.74rem; padding:6px 11px; }
+    .btn-red { background:linear-gradient(180deg,var(--crimson),var(--crimson-lo)); }
+    .btn-green { background:linear-gradient(180deg,var(--pine),var(--pine-lo)); }
+    .btn-blue { background:linear-gradient(180deg,var(--azure),var(--azure-lo)); }
+    .btn-gold { background:linear-gradient(180deg,#f59e0b,var(--gold-lo)); }
+    .hidden { display:none !important; }
+  </style>
+  </head>
+  <body>
+  <div class="arcade-shell">
+    <header class="arcade-header">
+      <div class="brand-group">
+        <div class="brand-badge">❄️</div>
+        <div style="display:flex; flex-direction:column;">
+          <span class="brand-title" id="headerTitle">NORTH POLE</span>
+          <span style="font-size:0.62rem; font-weight:700; color:#ffd166;">WINTER SPORTS &amp; HOLIDAY COLLECTION</span>
+        </div>
+      </div>
+      <div class="header-stats">
+        <div class="stat-pill" id="hudP1Box" style="display:none;"><span class="stat-lbl" id="hudP1Label">SCORE</span><span class="stat-val" id="hudP1Val">00000</span></div>
+        <div class="stat-pill" id="hudExtraBox" style="display:none;"><span class="stat-lbl" id="hudExtraLabel">LIVES</span><span class="stat-val" id="hudExtraVal">♥♥♥♥♥</span></div>
+        <div class="stat-pill"><span class="stat-lbl" style="color:#fbbf24;">★ STARS</span><span class="stat-val" id="hudStarsVal" style="color:#ffd166;">0000</span></div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="btn-16bit btn-red btn-sm hidden" id="backToHubBtn">◀ HUB</button>
+      </div>
+    </header>
+
+    <main class="viewport-frame" id="viewportFrame">
+      <canvas id="arcadeCanvas"></canvas>
+
+      <section class="hub-overlay" id="hubOverlay">
+        <div class="hub-top-bar">
+          <div>
+            <div style="font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:1.15rem; color:#7dd3fc;">❄️ North Pole — Choose Your Sport or Holiday Game</div>
+            <div style="font-size:0.78rem; color:#e2e8f0;" id="modeSubtitle">1 Player Solo Mode — Beat high scores &amp; collect stars</div>
+          </div>
+          <div class="player-toggle-group">
+            <button type="button" class="mode-pill active-1p" id="btnMode1P">👤 1 PLAYER</button>
+            <button type="button" class="mode-pill" id="btnMode2P">👥 2 PLAYERS</button>
+          </div>
+        </div>
+
+        <div class="games-grid">
+          <article class="game-card" data-game="reindeer">
+            <div><div class="card-title">🦌 1. REINDEER FLIGHT</div><p class="card-desc">Fly Rudolph through candy-cane gates. Score +1 for every gate passed!</p></div>
+            <div class="card-play-tag tag-pine">▶ PLAY</div>
+          </article>
+          <article class="game-card" data-game="chimney">
+            <div><div class="card-title">🎁 2. CHIMNEY DROP</div><p class="card-desc">Drop gifts from Santa's sleigh into glowing chimneys as winds pick up!</p></div>
+            <div class="card-play-tag tag-crimson">▶ PLAY</div>
+          </article>
+          <article class="game-card" data-game="cookie">
+            <div><div class="card-title">🍪 3. COOKIE CATCHER</div><p class="card-desc">Catch gingerbread &amp; sugar cookies while dodging icicles &amp; burnt coal!</p></div>
+            <div class="card-play-tag tag-gold">▶ PLAY</div>
+          </article>
+          <article class="game-card" data-game="slalom">
+            <div><div class="card-title">🛷 4. SLEIGH SLALOM</div><p class="card-desc">Carve downhill past pine trees and ice boulders while grabbing hot cocoa!</p></div>
+            <div class="card-play-tag tag-azure">▶ PLAY</div>
+          </article>
+          <article class="game-card" data-game="snowboard">
+            <div><div class="card-title">🏂 5. BIG AIR PRO</div><p class="card-desc">Launch off giant snow kickers, spin flips mid-air, and stomp landings!</p></div>
+            <div class="card-play-tag tag-berry">▶ PLAY</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="modal-overlay hidden" id="introModal">
+        <div class="pixel-modal">
+          <h2 id="introTitle">GAME TITLE</h2>
+          <p id="introDesc"></p>
+          <div class="controls-hint-box" id="introControls"></div>
+          <div style="display:flex; gap:10px; width:100%; justify-content:center;">
+            <button type="button" class="btn-16bit btn-red" id="introBackBtn">◀ HUB</button>
+            <button type="button" class="btn-16bit btn-green" id="startGameBtn" style="flex:1; max-width:220px;">▶ START GAME</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="modal-overlay hidden" id="gameOverModal">
+        <div class="pixel-modal">
+          <h2 style="color:#fca5a5;">ROUND COMPLETE</h2>
+          <p id="gameOverStats" style="font-weight:700;"></p>
+          <div style="display:flex; gap:10px; width:100%; justify-content:center;">
+            <button type="button" class="btn-16bit btn-red" id="overBackBtn">◀ HUB</button>
+            <button type="button" class="btn-16bit btn-green" id="playAgainBtn" style="flex:1; max-width:220px;">↻ PLAY AGAIN</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="controls-footer" id="controlsFooter">
+      <span style="font-size:0.78rem; color:#e2e8f0;">Select any sport or holiday game above</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const canvas = document.getElementById('arcadeCanvas');
+      const ctx = canvas.getContext('2d');
+      const frame = document.getElementById('viewportFrame');
+      let W = 480, H = 260, stars = Number(localStorage.getItem('np_stars') || 0);
+      let mode = 'HUB', activeId = null, score = 0, lives = 3, lastT = 0, fc = 0;
+      let player = { x: 80, y: 120, vy: 0, dir: 0 }, objs = [], spawnT = 0.5, hold = false;
+
+      function resize() {
+        const r = frame.getBoundingClientRect();
+        const aspect = r.width / Math.max(r.height, 1);
+        W = Math.max(300, Math.min(580, Math.round(H * aspect)));
+        canvas.width = W * 2; canvas.height = H * 2;
+        ctx.setTransform(2, 0, 0, 2, 0, 0);
+      }
+      window.addEventListener('resize', resize);
+      resize();
+      document.getElementById('hudStarsVal').textContent = String(stars).padStart(4, '0');
+
+      const infoMap = {
+        reindeer: { title: 'REINDEER FLIGHT', desc: 'Tap/Space to flap Rudolph through candy-cane gates!', ctrl: 'SPACE / UP / TAP SCREEN' },
+        chimney: { title: 'CHIMNEY DROP', desc: 'Drop gifts into glowing chimneys below!', ctrl: 'SPACE / DOWN / TAP SCREEN' },
+        cookie: { title: 'COOKIE CATCHER', desc: 'Catch cookies & dodge icicles!', ctrl: 'LEFT / RIGHT ARROWS OR DRAG' },
+        slalom: { title: 'SLEIGH SLALOM', desc: 'Carve downhill past pine trees!', ctrl: 'LEFT / RIGHT ARROWS' },
+        snowboard: { title: 'BIG AIR PRO', desc: 'Jump off ramps & land upright!', ctrl: 'SPACE / UP TO JUMP' }
+      };
+
+      function showHub() {
+        mode = 'HUB'; activeId = null;
+        document.getElementById('hubOverlay').classList.remove('hidden');
+        document.getElementById('introModal').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.add('hidden');
+        document.getElementById('backToHubBtn').classList.add('hidden');
+        document.getElementById('hudP1Box').style.display = 'none';
+        document.getElementById('hudExtraBox').style.display = 'none';
+        document.getElementById('headerTitle').textContent = 'NORTH POLE';
+      }
+
+      function selectGame(id) {
+        activeId = id; mode = 'INTRO';
+        const info = infoMap[id];
+        document.getElementById('introTitle').textContent = info.title;
+        document.getElementById('introDesc').textContent = info.desc;
+        document.getElementById('introControls').textContent = 'CONTROLS: ' + info.ctrl;
+        document.getElementById('hubOverlay').classList.add('hidden');
+        document.getElementById('introModal').classList.remove('hidden');
+        document.getElementById('backToHubBtn').classList.remove('hidden');
+        document.getElementById('headerTitle').textContent = info.title;
+      }
+
+      function startGame() {
+        mode = 'PLAYING'; score = 0; lives = 3; objs = []; spawnT = 0.5;
+        player = { x: activeId === 'reindeer' ? 60 : W / 2, y: activeId === 'cookie' ? H - 24 : activeId === 'chimney' ? 24 : H / 2, vy: 0, dir: 0 };
+        document.getElementById('introModal').classList.add('hidden');
+        document.getElementById('gameOverModal').classList.add('hidden');
+        document.getElementById('hudP1Box').style.display = 'flex';
+        document.getElementById('hudExtraBox').style.display = 'flex';
+      }
+
+      function endGame() {
+        mode = 'OVER';
+        const earned = Math.max(5, Math.floor(score / 10));
+        stars += earned;
+        localStorage.setItem('np_stars', String(stars));
+        document.getElementById('hudStarsVal').textContent = String(stars).padStart(4, '0');
+        document.getElementById('gameOverStats').textContent = `SCORE: ${Math.floor(score)}  |  +${earned} ★ STARS`;
+        document.getElementById('gameOverModal').classList.remove('hidden');
+      }
+
+      document.querySelectorAll('.game-card').forEach(c => c.addEventListener('click', () => selectGame(c.dataset.game)));
+      document.getElementById('introBackBtn').addEventListener('click', showHub);
+      document.getElementById('overBackBtn').addEventListener('click', showHub);
+      document.getElementById('backToHubBtn').addEventListener('click', showHub);
+      document.getElementById('startGameBtn').addEventListener('click', startGame);
+      document.getElementById('playAgainBtn').addEventListener('click', startGame);
+      document.getElementById('btnMode1P').addEventListener('click', () => {
+        document.getElementById('btnMode1P').classList.add('active-1p');
+        document.getElementById('btnMode2P').classList.remove('active-2p');
+        document.getElementById('modeSubtitle').textContent = '1 Player Solo Mode — Beat high scores & collect stars';
+      });
+      document.getElementById('btnMode2P').addEventListener('click', () => {
+        document.getElementById('btnMode2P').classList.add('active-2p');
+        document.getElementById('btnMode1P').classList.remove('active-1p');
+        document.getElementById('modeSubtitle').textContent = '2 Players Mode — Ready for shared keyboard!';
+      });
+
+      function act() {
+        if (mode !== 'PLAYING') return;
+        if (activeId === 'reindeer') player.vy = -170;
+        if (activeId === 'chimney') objs.push({ x: player.x, y: player.y + 10, vy: 110, type: 'gift' });
+        if (activeId === 'snowboard' && player.y >= H - 28) player.vy = -210;
+      }
+
+      window.addEventListener('keydown', e => {
+        if (['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)) e.preventDefault();
+        if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW' || e.code === 'ArrowDown') act();
+        if (e.code === 'ArrowLeft' || e.code === 'KeyA') player.dir = -1;
+        if (e.code === 'ArrowRight' || e.code === 'KeyD') player.dir = 1;
+      });
+      window.addEventListener('keyup', () => { player.dir = 0; });
+      canvas.addEventListener('pointerdown', act);
+
+      function loop(t) {
+        if (!lastT) lastT = t;
+        const dt = Math.min(0.05, (t - lastT) / 1000);
+        lastT = t; fc++;
+
+        ctx.fillStyle = '#0f2354'; ctx.fillRect(0, 0, W, H);
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i < 26; i++) {
+          ctx.beginPath(); ctx.arc((i * 37 + fc * 0.6) % W, (i * 53 + fc * 0.9) % H, 1.4, 0, Math.PI * 2); ctx.fill();
+        }
+
+        if (mode === 'PLAYING') {
+          if (activeId === 'reindeer') {
+            player.vy += 420 * dt; player.y += player.vy * dt;
+            if (player.y < 10) player.y = 10;
+            if (player.y > H - 14) endGame();
+            spawnT -= dt;
+            if (spawnT <= 0) {
+              const gy = 30 + Math.random() * (H - 120);
+              objs.push({ x: W + 20, gy, gh: 80, scored: false }); spawnT = 1.65;
+            }
+            for (let i = objs.length - 1; i >= 0; i--) {
+              const p = objs[i]; p.x -= 110 * dt;
+              ctx.fillStyle = '#ef4444'; ctx.fillRect(p.x, 0, 16, p.gy); ctx.fillRect(p.x, p.gy + p.gh, 16, H);
+              if (player.x + 12 > p.x && player.x < p.x + 16 && (player.y < p.gy || player.y + 10 > p.gy + p.gh)) endGame();
+              if (!p.scored && p.x + 16 < player.x) { p.scored = true; score += 10; }
+              if (p.x < -30) objs.splice(i, 1);
+            }
+            ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.arc(player.x, player.y, 8, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(player.x + 7, player.y - 2, 3, 0, Math.PI * 2); ctx.fill();
+          } else {
+            score += dt * 15;
+            player.x = Math.max(20, Math.min(W - 20, player.x + player.dir * 180 * dt));
+            if (activeId === 'snowboard') { player.vy += 450 * dt; player.y = Math.min(H - 24, player.y + player.vy * dt); }
+            ctx.fillStyle = '#f8fafc'; ctx.fillRect(0, H - 18, W, 18);
+            ctx.fillStyle = '#ef4444'; ctx.fillRect(player.x - 12, player.y - 8, 24, 14);
+          }
+          document.getElementById('hudP1Val').textContent = String(Math.floor(score)).padStart(5, '0');
+          document.getElementById('hudExtraVal').textContent = '♥'.repeat(Math.max(0, lives));
+        }
+        requestAnimationFrame(loop);
+      }
+      requestAnimationFrame(loop);
+    })();
+  </script>
+  </body>
+  </html>
+  </template>
+
+  <!-- TEMPLATE 2: HIPPO RAPIDS: TUB RUSH (FULL GAME) -->
+  <template id="hippoRapidsAppTemplate">
+  <!DOCTYPE html>
+  <html lang="en">
+  <head>
+      <meta charset="UTF-8">
+      <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+      <title>Hippo Rapids: Tub Rush</title>
+      <script src="https://cdn.tailwindcss.com"></script>
+      <link rel="preconnect" href="https://fonts.googleapis.com">
+      <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+      <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+      <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+      <style>
+          * { box-sizing: border-box; user-select: none; -webkit-user-select: none; }
+          body { font-family: 'Nunito', sans-serif; background: radial-gradient(circle at 50% 0%, #0f4c5c 0%, #06283d 60%, #041926 100%); color: #f8fafc; margin: 0; padding: 0; overflow-x: hidden; min-height: 100vh; }
+          .font-arcade { font-family: 'Fredoka', cursive, sans-serif; }
+          .glass-hud { background: rgba(6, 40, 61, 0.78); backdrop-filter: blur(14px); border: 2px solid rgba(56, 189, 248, 0.35); box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.2); border-radius: 18px; }
+          .arcade-card { background: linear-gradient(160deg, rgba(12, 74, 110, 0.94) 0%, rgba(7, 42, 66, 0.97) 100%); backdrop-filter: blur(20px); border: 3px solid #38bdf8; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75), 0 0 35px rgba(56, 189, 248, 0.35); border-radius: 24px; }
+          .btn-splash { background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 100%); border: 3px solid #fef08a; color: #451a03; font-family: 'Fredoka', sans-serif; font-weight: 700; letter-spacing: 0.04em; border-radius: 16px; box-shadow: 0 6px 0 #b45309, 0 12px 24px rgba(0, 0, 0, 0.45); transition: all 0.12s ease; }
+          .btn-splash:hover { transform: translateY(-2px); background: linear-gradient(180deg, #fde047 0%, #fbbf24 100%); }
+          .btn-splash:active { transform: translateY(4px); box-shadow: 0 2px 0 #b45309, 0 4px 10px rgba(0, 0, 0, 0.4); }
+          .btn-control { background: linear-gradient(180deg, rgba(14, 116, 144, 0.85) 0%, rgba(21, 94, 117, 0.95) 100%); border: 2px solid rgba(125, 211, 252, 0.5); border-radius: 16px; box-shadow: 0 4px 0 rgba(8, 51, 68, 0.9); transition: transform 0.08s ease; }
+          .btn-control:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(8, 51, 68, 0.9); }
+          #river-wrapper { position: relative; width: 100%; height: 66vh; min-height: 360px; max-height: 680px; border-radius: 22px; overflow: hidden; border: 3px solid rgba(56, 189, 248, 0.5); box-shadow: 0 20px 50px rgba(0, 0, 0, 0.65), inset 0 0 30px rgba(0, 0, 0, 0.4); background: #0284c7; }
+          canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+      </style>
+  </head>
+  <body class="flex flex-col items-center justify-between p-2.5 sm:p-4">
+
+      <header class="w-full max-w-4xl glass-hud px-3 py-2.5 sm:px-5 sm:py-3 mb-2.5 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+              <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-gradient-to-br from-pink-400 to-rose-600 border-2 border-pink-200 flex items-center justify-center shadow-lg shrink-0 text-xl">🦛</div>
+              <div>
+                  <h1 class="font-arcade text-lg sm:text-2xl text-amber-300 tracking-wide leading-none drop-shadow">HIPPO RAPIDS</h1>
+                  <p class="text-[11px] sm:text-xs font-extrabold text-sky-200/85 uppercase tracking-wider mt-0.5">Tub Rush &bull; Dodge, Jump &amp; Boost!</p>
+              </div>
+          </div>
+
+          <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+              <div class="flex items-center gap-1.5 bg-slate-950/55 border border-rose-400/40 rounded-xl px-3 py-1.5">
+                  <div id="hud-hearts" class="flex items-center gap-1 text-base sm:text-lg"><span>❤️</span><span>❤️</span><span>❤️</span></div>
+                  <div id="hud-hearts-p2" class="hidden flex items-center gap-1 text-base sm:text-lg border-l border-sky-400/40 pl-2 ml-1"><span>💙</span><span>💙</span><span>💙</span></div>
+              </div>
+              <div class="flex items-center gap-2 bg-slate-950/55 border border-amber-400/40 rounded-xl px-3 py-1.5 min-w-[105px]">
+                  <i class="fa-solid fa-bolt text-amber-400 text-sm"></i>
+                  <div class="w-full">
+                      <div class="flex justify-between text-[10px] font-black uppercase text-amber-200"><span>Boost</span><span id="hud-boost-pct">0%</span></div>
+                      <div class="w-full h-2 bg-slate-800 rounded-full overflow-hidden mt-0.5"><div id="hud-boost-bar" class="h-full bg-gradient-to-r from-amber-500 via-yellow-300 to-white transition-all duration-150" style="width: 0%"></div></div>
+                  </div>
+              </div>
+              <div class="flex items-center gap-2 bg-slate-950/55 border border-sky-400/40 rounded-xl px-3 py-1.5">
+                  <span class="text-base">🍉</span>
+                  <div><div class="text-[10px] font-black uppercase text-sky-200/75 leading-none">Score</div><div id="hud-score" class="font-arcade text-base sm:text-lg text-white leading-tight">0</div></div>
+              </div>
+              <div class="flex items-center gap-2 bg-slate-950/55 border border-amber-400/50 rounded-xl px-3 py-1.5">
+                  <span class="text-base">🪙</span>
+                  <div>
+                      <div class="text-[10px] font-black uppercase text-amber-200/80 leading-none flex items-center gap-1"><span>Coins</span><span id="hud-coin-mult" class="px-1.5 bg-amber-400/20 text-amber-300 rounded text-[9px]">1.0x</span></div>
+                      <div id="hud-coins" class="font-arcade text-base sm:text-lg text-amber-300 leading-tight">0</div>
+                  </div>
+              </div>
+              <div id="hud-streak-box" class="hidden flex items-center gap-1.5 bg-rose-950/75 border border-rose-400/60 rounded-xl px-2.5 py-1.5">
+                  <span class="text-sm">🔥</span>
+                  <div><div class="text-[9px] font-black uppercase text-rose-200 leading-none">Streak</div><div id="hud-streak" class="font-arcade text-sm sm:text-base text-rose-300 leading-tight">2x</div></div>
+              </div>
+          </div>
+
+          <div class="flex items-center gap-1.5">
+              <button id="btn-open-upgrades" class="px-3 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-300 text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-store"></i><span class="hidden sm:inline">Shop</span></button>
+              <button id="btn-home" class="px-3 py-2 rounded-xl bg-sky-900/80 hover:bg-sky-800 border border-sky-400/40 text-sky-100 text-xs font-bold flex items-center gap-1.5 transition"><i class="fa-solid fa-house"></i><span class="hidden sm:inline">Home</span></button>
+              <button id="btn-pause" class="px-3 py-2 rounded-xl bg-sky-900/80 hover:bg-sky-800 border border-sky-400/40 text-sky-100 text-xs transition"><i class="fa-solid fa-pause"></i></button>
+              <button id="btn-mute" class="px-3 py-2 rounded-xl bg-sky-900/80 hover:bg-sky-800 border border-sky-400/40 text-sky-100 text-xs transition"><i class="fa-solid fa-volume-high"></i></button>
+          </div>
+      </header>
+
+      <main class="w-full max-w-4xl flex-1 flex flex-col items-center justify-center">
+          <div id="river-wrapper">
+              <canvas id="riverCanvas"></canvas>
+              <div id="powerup-pill" class="hidden pointer-events-none absolute top-3 left-1/2 -translate-x-1/2 px-4 py-1.5 rounded-full bg-slate-950/85 border-2 border-amber-300 text-amber-200 font-arcade text-xs sm:text-sm tracking-wide shadow-lg">
+                  <i class="fa-solid fa-sparkles text-amber-400 mr-1"></i>
+                  <span id="powerup-label">TURBO RAPIDS BOOST!</span>
+              </div>
+          </div>
+
+          <div class="w-full grid grid-cols-3 gap-2.5 mt-2.5">
+              <button id="touch-left" class="btn-control py-3.5 text-sky-100 font-arcade text-lg flex items-center justify-center gap-2"><i class="fa-solid fa-arrow-left"></i> LEFT</button>
+              <button id="touch-jump" class="btn-splash py-3.5 text-lg flex items-center justify-center gap-2"><i class="fa-solid fa-arrow-up"></i> HOP!</button>
+              <button id="touch-right" class="btn-control py-3.5 text-sky-100 font-arcade text-lg flex items-center justify-center gap-2">RIGHT <i class="fa-solid fa-arrow-right"></i></button>
+          </div>
+      </main>
+
+      <div id="modal-start" class="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+          <div class="arcade-card max-w-lg w-full p-6 sm:p-8 text-center">
+              <div class="text-5xl mb-2">🦛🍩🌊</div>
+              <h2 class="font-arcade text-3xl sm:text-4xl text-amber-300 tracking-wide">HIPPO RAPIDS</h2>
+              <p class="text-sky-200 text-sm sm:text-base font-bold mt-1 mb-5">Ride the wild rapids! Jump ramps, dodge thorns &amp; crocs, and upgrade your inner tube!</p>
+              <div class="grid grid-cols-2 gap-2.5 mb-4">
+                  <button id="mode-1p" class="py-2.5 px-3 rounded-xl font-arcade text-sm sm:text-base border-2 border-amber-300 bg-amber-400/25 text-amber-200 shadow-md transition">🦛 1 PLAYER</button>
+                  <button id="mode-2p" class="py-2.5 px-3 rounded-xl font-arcade text-sm sm:text-base border-2 border-sky-400/40 bg-slate-950/60 text-sky-200 hover:border-sky-300 transition">🦛🦛 2 PLAYERS (1 DEVICE)</button>
+              </div>
+              <div id="controls-guide" class="grid grid-cols-2 gap-2.5 bg-slate-950/60 border border-sky-400/30 rounded-2xl p-3.5 mb-6 text-left text-xs sm:text-sm text-sky-100">
+                  <div><span class="text-amber-300 font-black">A / D or Arrows:</span> Steer Tube</div>
+                  <div><span class="text-amber-300 font-black">Space / W / Up:</span> Hop Hazards</div>
+                  <div><span class="text-emerald-300 font-black">Log Ramps:</span> Big Air &amp; Spins</div>
+                  <div><span class="text-amber-300 font-black">Every 200m:</span> +0.5x Coin Boost</div>
+              </div>
+              <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <button id="btn-play" class="btn-splash px-8 py-4 text-xl w-full sm:w-auto"><i class="fa-solid fa-water mr-2"></i> HIT THE RAPIDS!</button>
+                  <button id="btn-start-upgrades" class="btn-control px-6 py-4 text-lg font-arcade text-amber-300 w-full sm:w-auto flex items-center justify-center gap-2"><i class="fa-solid fa-store"></i> SHOP &amp; TUBS</button>
+              </div>
+          </div>
+      </div>
+
+      <div id="modal-upgrades" class="hidden fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div class="arcade-card max-w-2xl w-full p-5 sm:p-7 text-center my-auto relative z-10">
+              <div class="flex items-center justify-between mb-3">
+                  <div class="flex items-center gap-2"><span class="text-2xl">🛍️🍩</span><h2 class="font-arcade text-2xl sm:text-3xl text-amber-300 tracking-wide">TUB SHOP &amp; UPGRADES</h2></div>
+                  <div class="flex items-center gap-2 bg-slate-950/75 border border-amber-400/50 rounded-xl px-3.5 py-1.5"><span class="text-lg">🪙</span><span id="upg-wallet" class="font-arcade text-lg text-amber-300">0</span></div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 mb-4">
+                  <button id="tab-upgrades" class="py-2 px-3 rounded-xl font-arcade text-xs sm:text-sm border-2 border-amber-300 bg-amber-400/25 text-amber-200 transition">⚡ UPGRADES</button>
+                  <button id="tab-tubs" class="py-2 px-3 rounded-xl font-arcade text-xs sm:text-sm border-2 border-sky-400/40 bg-slate-950/60 text-sky-200 transition">🍩 TUB SKINS</button>
+                  <button id="tab-hats" class="py-2 px-3 rounded-xl font-arcade text-xs sm:text-sm border-2 border-sky-400/40 bg-slate-950/60 text-sky-200 transition">👑 HIPPO HATS</button>
+              </div>
+              <div id="upgrades-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-5 text-left max-h-[52vh] overflow-y-auto pr-1"></div>
+              <button id="btn-close-upgrades" class="btn-splash px-8 py-3 text-lg w-full sm:w-auto"><i class="fa-solid fa-check mr-2"></i> BACK TO RIVER</button>
+          </div>
+      </div>
+
+      <div id="modal-gameover" class="hidden fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div class="arcade-card max-w-lg w-full p-6 sm:p-8 text-center my-auto">
+              <div class="text-5xl mb-2">💥🍩🦛</div>
+              <h2 class="font-arcade text-3xl text-rose-400 tracking-wide">TUBE POPPED!</h2>
+              <p id="gameover-reason" class="text-sky-200 text-sm sm:text-base font-bold mt-1 mb-4">Those thorny river vines got your inner tube!</p>
+              <div id="p2-scoreboard" class="hidden bg-slate-950/75 border-2 border-amber-400/50 rounded-2xl p-3.5 mb-4 text-left">
+                  <div id="p2-winner-banner" class="font-arcade text-center text-lg text-amber-300 mb-2">🏆 PLAYER 1 WINS!</div>
+                  <div class="grid grid-cols-2 gap-2.5 text-xs sm:text-sm">
+                      <div class="bg-pink-950/40 border border-pink-400/40 rounded-xl p-2.5"><div class="font-arcade text-pink-300 mb-1">🦛 P1 (PINK)</div><div>Distance: <span id="p1-stat-dist" class="font-bold text-white">0m</span></div><div>Melons: <span id="p1-stat-melons" class="font-bold text-rose-300">0</span></div><div>Tricks &amp; Dodges: <span id="p1-stat-tricks" class="font-bold text-amber-300">0</span></div></div>
+                      <div class="bg-sky-950/40 border border-sky-400/40 rounded-xl p-2.5"><div class="font-arcade text-sky-300 mb-1">🦛 P2 (CYAN)</div><div>Distance: <span id="p2-stat-dist" class="font-bold text-white">0m</span></div><div>Melons: <span id="p2-stat-melons" class="font-bold text-rose-300">0</span></div><div>Tricks &amp; Dodges: <span id="p2-stat-tricks" class="font-bold text-amber-300">0</span></div></div>
+                  </div>
+              </div>
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 bg-slate-950/60 border border-sky-400/30 rounded-2xl p-3.5 mb-6">
+                  <div><div class="text-[11px] font-black uppercase text-sky-300">Score</div><div id="final-score" class="font-arcade text-xl text-amber-300">0</div></div>
+                  <div><div class="text-[11px] font-black uppercase text-sky-300">Distance</div><div id="final-dist" class="font-arcade text-xl text-white">0m</div></div>
+                  <div><div class="text-[11px] font-black uppercase text-amber-300">Coins Won</div><div id="final-coins" class="font-arcade text-xl text-amber-400">+0</div></div>
+                  <div><div class="text-[11px] font-black uppercase text-sky-300">Best</div><div id="final-best" class="font-arcade text-xl text-emerald-400">0</div></div>
+              </div>
+              <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                  <button id="btn-retry" class="btn-splash px-7 py-3.5 text-lg w-full sm:w-auto"><i class="fa-solid fa-rotate-right mr-2"></i> TUB AGAIN!</button>
+                  <button id="btn-gameover-upgrades" class="btn-control px-5 py-3.5 text-base font-arcade text-amber-300 w-full sm:w-auto flex items-center justify-center gap-2"><i class="fa-solid fa-store"></i> SHOP</button>
+                  <button id="btn-gameover-home" class="btn-control px-5 py-3.5 text-base font-arcade text-sky-100 w-full sm:w-auto flex items-center justify-center gap-2"><i class="fa-solid fa-house"></i> HOME</button>
+              </div>
+          </div>
+      </div>
+
+      <script>
+          class RiverSoundFX {
+              constructor() { this.ctx = null; this.muted = false; }
+              init() { if (!this.ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) this.ctx = new AC(); } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); }
+              toggleMute() { this.muted = !this.muted; return this.muted; }
+              playJump(isRamp = false) { if (this.muted || !this.ctx) return; try { const n = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(isRamp ? 240 : 190, n); o.frequency.exponentialRampToValueAtTime(isRamp ? 680 : 440, n + (isRamp ? 0.32 : 0.2)); g.gain.setValueAtTime(0.2, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.34); o.connect(g); g.connect(this.ctx.destination); o.start(n); o.stop(n + 0.35); } catch (e) {} }
+              playSplash() { if (this.muted || !this.ctx) return; try { const n = this.ctx.currentTime, bs = Math.floor(this.ctx.sampleRate * 0.16), b = this.ctx.createBuffer(1, bs, this.ctx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < bs; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (this.ctx.sampleRate * 0.045)); const s = this.ctx.createBufferSource(); s.buffer = b; const f = this.ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(900, n); const g = this.ctx.createGain(); g.gain.setValueAtTime(0.18, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.16); s.connect(f); f.connect(g); g.connect(this.ctx.destination); s.start(n); } catch (e) {} }
+              playBoost() { if (this.muted || !this.ctx) return; try { const n = this.ctx.currentTime; [330, 440, 554.37, 659.25].forEach((fr, idx) => { const o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'triangle'; const st = n + idx * 0.055; o.frequency.setValueAtTime(fr, st); g.gain.setValueAtTime(0.16, st); g.gain.exponentialRampToValueAtTime(0.001, st + 0.18); o.connect(g); g.connect(this.ctx.destination); o.start(st); o.stop(st + 0.2); }); } catch (e) {} }
+              playPickup(freq = 660) { if (this.muted || !this.ctx) return; try { const n = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(freq, n); o.frequency.setValueAtTime(freq * 1.25, n + 0.06); g.gain.setValueAtTime(0.15, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.18); o.connect(g); g.connect(this.ctx.destination); o.start(n); o.stop(n + 0.2); } catch (e) {} }
+              playHurt() { if (this.muted || !this.ctx) return; try { const n = this.ctx.currentTime, o = this.ctx.createOscillator(), g = this.ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(180, n); o.frequency.exponentialRampToValueAtTime(55, n + 0.28); g.gain.setValueAtTime(0.24, n); g.gain.exponentialRampToValueAtTime(0.001, n + 0.3); o.connect(g); g.connect(this.ctx.destination); o.start(n); o.stop(n + 0.31); } catch (e) {} }
+          }
+          const sfx = new RiverSoundFX();
+          const canvas = document.getElementById('riverCanvas'), ctx = canvas.getContext('2d'), wrapper = document.getElementById('river-wrapper');
+          const savedUpgrades = (() => { try { return JSON.parse(localStorage.getItem('hippo_rapids_upgrades') || '{}'); } catch (e) { return {}; } })();
+          const savedCosmetics = (() => { try { return JSON.parse(localStorage.getItem('hippo_rapids_cosmetics') || '{}'); } catch (e) { return {}; } })();
+          const BIOMES = [
+              { name: 'SUNNY JUNGLE', waterStops: ['#0369a1', '#0284c7', '#0ea5e9'], bankOuter: '#14532d', bankInner: '#166534', shore: '#ca8a04' },
+              { name: 'CRYSTAL CAVERNS', waterStops: ['#1e1b4b', '#312e81', '#06b6d4'], bankOuter: '#0f172a', bankInner: '#1e293b', shore: '#38bdf8' },
+              { name: 'LAVA RAPIDS', waterStops: ['#7f1d1d', '#b91c1c', '#f97316'], bankOuter: '#1c1917', bankInner: '#292524', shore: '#ea580c' },
+              { name: 'FIREFLY BAYOU', waterStops: ['#064e3b', '#065f46', '#10b981'], bankOuter: '#022c22', bankInner: '#064e3b', shore: '#a3e635' }
+          ];
+          const TUB_SKINS = [
+              { id: 'donut', name: 'Pink Frosted Donut', icon: '🍩', cost: 0, rimLight: '#fbcfe8', rimMid: '#f472b6', rimDark: '#db2777' },
+              { id: 'ducky', name: 'Rubber Ducky Float', icon: '🦆', cost: 80, rimLight: '#fef08a', rimMid: '#facc15', rimDark: '#ca8a04' },
+              { id: 'flamingo', name: 'Tropical Flamingo', icon: '🦩', cost: 140, rimLight: '#fda4af', rimMid: '#fb7185', rimDark: '#e11d48' },
+              { id: 'pirate', name: 'Pirate Galleon Ring', icon: '🏴‍☠️', cost: 220, rimLight: '#d6d3d1', rimMid: '#78716c', rimDark: '#292524' }
+          ];
+          const HIPPO_HATS = [
+              { id: 'none', name: 'No Hat', icon: '🦛', cost: 0 },
+              { id: 'crown', name: 'Golden River Crown', icon: '👑', cost: 100 },
+              { id: 'pirate_hat', name: 'Captain Tricorne', icon: '🏴‍☠️', cost: 150 },
+              { id: 'astro', name: 'Astro Bubble Helmet', icon: '🚀', cost: 240 }
+          ];
+          const state = {
+              running: false, paused: false, wasPausedBeforeUpgrades: false, shopTab: 'upgrades',
+              score: 0, bestScore: Number(localStorage.getItem('hippo_rapids_best') || 0),
+              coins: Number(localStorage.getItem('hippo_rapids_coins') || 0), runCoinsEarned: 0,
+              coinDistanceTimer: 0, lastMilestoneStep: 0, lastWaterfallStep: 0, biomeIndex: 0, melonStreak: 0,
+              upgrades: { coinGreed: savedUpgrades.coinGreed || 0, turboDuration: savedUpgrades.turboDuration || 0, tubeArmor: savedUpgrades.tubeArmor || 0, magnetPower: savedUpgrades.magnetPower || 0 },
+              ownedTubs: savedCosmetics.ownedTubs || ['donut'], equippedTub: savedCosmetics.equippedTub || 'donut',
+              ownedHats: savedCosmetics.ownedHats || ['none'], equippedHat: savedCosmetics.equippedHat || 'none',
+              distance: 0, baseSpeed: 420, currentSpeed: 420, difficultyLevel: 1, twoPlayerMode: false,
+              hearts: 3, maxHearts: 3, boostTimer: 0, shieldTimer: 0, magnetTimer: 0, waterScroll: 0,
+              width: 800, height: 500, bankWidth: 64,
+              hippo: { id: 1, label: 'P1', x: 400, y: 380, vx: 0, z: 0, vz: 0, tilt: 0, spin: 0, radius: 26, isRampJump: false, hearts: 3, alive: true, boostTimer: 0, shieldTimer: 0, invulnTimer: 0, survivalDist: 0, melons: 0, tricks: 0, colors: { rimLight: '#fbcfe8', rimMid: '#f472b6', rimDark: '#db2777', body: '#8b5cf6', snout: '#a78bfa' } },
+              hippo2: { id: 2, label: 'P2', x: 460, y: 380, vx: 0, z: 0, vz: 0, tilt: 0, spin: 0, radius: 26, isRampJump: false, hearts: 3, alive: false, boostTimer: 0, shieldTimer: 0, invulnTimer: 0, survivalDist: 0, melons: 0, tricks: 0, colors: { rimLight: '#bae6fd', rimMid: '#38bdf8', rimDark: '#0284c7', body: '#14b8a6', snout: '#5eead4' } },
+              keys: { p1Left: false, p1Right: false, p2Left: false, p2Right: false },
+              entities: [], particles: [], ripples: [], floatingTexts: [], trees: [], spawnTimer: 0, screenShake: 0, lastTimestamp: 0, time: 0
+          };
+          function generateBankTrees() { state.trees = []; const c = Math.ceil(state.height / 55) + 3; for (let i = 0; i < c; i++) state.trees.push({ isLeft: i % 2 === 0, y: i * 55 - 40, offsetX: Math.random() * (state.bankWidth * 0.65), size: 16 + Math.random() * 14, hue: 105 + Math.random() * 35 }); }
+          function resizeCanvas() {
+              const r = wrapper.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+              canvas.width = Math.max(300, Math.floor(r.width * dpr)); canvas.height = Math.max(240, Math.floor(r.height * dpr));
+              ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+              state.width = r.width; state.height = r.height; state.bankWidth = Math.max(34, Math.min(82, r.width * 0.11));
+              state.hippo.y = r.height * 0.76; state.hippo2.y = r.height * 0.76;
+              if (!state.running) { state.hippo.x = state.twoPlayerMode ? r.width * 0.38 : r.width * 0.5; state.hippo2.x = r.width * 0.62; }
+              generateBankTrees();
+          }
+          window.addEventListener('resize', resizeCanvas);
+          let touchStartX = null;
+          window.addEventListener('keydown', e => {
+              if (['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(e.code)) e.preventDefault();
+              if (!state.twoPlayerMode) {
+                  if ((e.code === 'ArrowLeft' || e.code === 'KeyA') && !state.keys.p1Left) { state.keys.p1Left = true; state.hippo.vx = Math.min(state.hippo.vx, -460); }
+                  if ((e.code === 'ArrowRight' || e.code === 'KeyD') && !state.keys.p1Right) { state.keys.p1Right = true; state.hippo.vx = Math.max(state.hippo.vx, 460); }
+                  if (e.code === 'Space' || e.code === 'ArrowUp' || e.code === 'KeyW') { if (state.running && !state.paused) triggerHippoJump(state.hippo, false); }
+              } else {
+                  if (e.code === 'KeyA' && !state.keys.p1Left) { state.keys.p1Left = true; state.hippo.vx = Math.min(state.hippo.vx, -460); }
+                  if (e.code === 'KeyD' && !state.keys.p1Right) { state.keys.p1Right = true; state.hippo.vx = Math.max(state.hippo.vx, 460); }
+                  if ((e.code === 'KeyW' || e.code === 'Space') && state.running && !state.paused && state.hippo.alive) triggerHippoJump(state.hippo, false);
+                  if (e.code === 'ArrowLeft' && !state.keys.p2Left) { state.keys.p2Left = true; state.hippo2.vx = Math.min(state.hippo2.vx, -460); }
+                  if (e.code === 'ArrowRight' && !state.keys.p2Right) { state.keys.p2Right = true; state.hippo2.vx = Math.max(state.hippo2.vx, 460); }
+                  if (e.code === 'ArrowUp' && state.running && !state.paused && state.hippo2.alive) triggerHippoJump(state.hippo2, false);
+              }
+          });
+          window.addEventListener('keyup', e => {
+              if (!state.twoPlayerMode) { if (e.code === 'ArrowLeft' || e.code === 'KeyA') state.keys.p1Left = false; if (e.code === 'ArrowRight' || e.code === 'KeyD') state.keys.p1Right = false; }
+              else { if (e.code === 'KeyA') state.keys.p1Left = false; if (e.code === 'KeyD') state.keys.p1Right = false; if (e.code === 'ArrowLeft') state.keys.p2Left = false; if (e.code === 'ArrowRight') state.keys.p2Right = false; }
+          });
+          const btnLeft = document.getElementById('touch-left'), btnRight = document.getElementById('touch-right'), btnJump = document.getElementById('touch-jump');
+          btnLeft.addEventListener('pointerdown', e => { e.preventDefault(); state.keys.p1Left = true; state.hippo.vx = Math.min(state.hippo.vx, -480); });
+          btnLeft.addEventListener('pointerup', () => state.keys.p1Left = false);
+          btnLeft.addEventListener('pointerleave', () => state.keys.p1Left = false);
+          btnRight.addEventListener('pointerdown', e => { e.preventDefault(); state.keys.p1Right = true; state.hippo.vx = Math.max(state.hippo.vx, 480); });
+          btnRight.addEventListener('pointerup', () => state.keys.p1Right = false);
+          btnRight.addEventListener('pointerleave', () => state.keys.p1Right = false);
+          btnJump.addEventListener('pointerdown', e => { e.preventDefault(); if (state.running && !state.paused && state.hippo.alive) triggerHippoJump(state.hippo, false); });
+          canvas.addEventListener('touchstart', e => { if (e.touches.length > 0) touchStartX = e.touches[0].clientX; }, { passive: true });
+          canvas.addEventListener('touchmove', e => { if (touchStartX !== null && e.touches.length > 0 && state.running && !state.paused && state.hippo.alive) { const dx = e.touches[0].clientX - touchStartX; state.hippo.vx = Math.max(-620, Math.min(620, dx * 12)); touchStartX = e.touches[0].clientX; } }, { passive: true });
+          canvas.addEventListener('touchend', () => { touchStartX = null; });
+          function triggerHippoJump(p, isRamp = false) { if (!p || !p.alive || (p.z > 2 && !isRamp)) return; sfx.init(); sfx.playJump(isRamp); p.vz = isRamp ? 690 : 490; p.isRampJump = isRamp; spawnWaterSplash(p.x, p.y + 12, isRamp ? 18 : 10); if (isRamp) { state.score += 150; spawnFloatingText(p.x, p.y - 30, 'MEGA RAMP! +150', '#fde047'); } }
+          function spawnWaterSplash(x, y, c = 12, color = '#e0f2fe') { for (let i = 0; i < c; i++) { const a = Math.random() * Math.PI * 2, s = 50 + Math.random() * 140; state.particles.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, size: 2.5 + Math.random() * 3.5, color, life: 0.35 + Math.random() * 0.25, maxLife: 0.6 }); } }
+          function spawnFloatingText(x, y, text, color = '#fde047') { state.floatingTexts.push({ x, y, text, color, life: 0.95, maxLife: 0.95 }); }
+          function getDistanceCoinMultiplier() { return Number((1.0 + Math.floor(state.distance / 200) * 0.5 + (state.upgrades.coinGreed || 0) * 0.25).toFixed(2)); }
+          function awardCoins(base, x = null, y = null, pre = '') { const m = getDistanceCoinMultiplier(), tot = Math.max(1, Math.round(base * m)); state.coins += tot; state.runCoinsEarned += tot; localStorage.setItem('hippo_rapids_coins', String(state.coins)); if (x !== null && y !== null) spawnFloatingText(x, y, `${pre}+${tot} 🪙`, '#fbbf24'); return tot; }
+          function applyEquippedCosmetics() { const t = TUB_SKINS.find(s => s.id === state.equippedTub) || TUB_SKINS[0]; state.hippo.colors.rimLight = t.rimLight; state.hippo.colors.rimMid = t.rimMid; state.hippo.colors.rimDark = t.rimDark; }
+          function updateHUD() {
+              document.getElementById('hud-score').textContent = Math.floor(state.score);
+              document.getElementById('hud-coins').textContent = state.coins;
+              document.getElementById('hud-coin-mult').textContent = `${getDistanceCoinMultiplier().toFixed(1)}x`;
+              const sb = document.getElementById('hud-streak-box'); if (state.melonStreak >= 2) { sb.classList.remove('hidden'); document.getElementById('hud-streak').textContent = `${state.melonStreak}x`; } else sb.classList.add('hidden');
+              let h1 = state.twoPlayerMode ? '<span class="text-xs font-black text-pink-300 mr-0.5">P1</span>' : ''; for (let i = 0; i < 3; i++) h1 += i < state.hippo.hearts ? '<span>❤️</span>' : '<span class="opacity-30">🖤</span>'; document.getElementById('hud-hearts').innerHTML = h1;
+              const hp2 = document.getElementById('hud-hearts-p2'); if (state.twoPlayerMode) { hp2.classList.remove('hidden'); let h2 = '<span class="text-xs font-black text-sky-300 mr-0.5">P2</span>'; for (let i = 0; i < 3; i++) h2 += i < state.hippo2.hearts ? '<span>💙</span>' : '<span class="opacity-30">🖤</span>'; hp2.innerHTML = h2; } else hp2.classList.add('hidden');
+              const ab = Math.max(state.hippo.boostTimer, state.hippo2.boostTimer), as = Math.max(state.hippo.shieldTimer, state.hippo2.shieldTimer);
+              const mb = 3.5 + (state.upgrades.turboDuration || 0) * 0.8, pct = ab > 0 ? Math.min(100, Math.round((ab / mb) * 100)) : 0;
+              document.getElementById('hud-boost-pct').textContent = `${pct}%`; document.getElementById('hud-boost-bar').style.width = `${pct}%`;
+              const pill = document.getElementById('powerup-pill'), lbl = document.getElementById('powerup-label');
+              if (ab > 0) { pill.classList.remove('hidden'); lbl.textContent = 'TURBO RAPIDS BOOST!'; } else if (as > 0) { pill.classList.remove('hidden'); lbl.textContent = `BUBBLE SHIELD (${Math.ceil(as)}s)`; } else if (state.magnetTimer > 0) { pill.classList.remove('hidden'); lbl.textContent = `MELON MAGNET (${Math.ceil(state.magnetTimer)}s)`; } else pill.classList.add('hidden');
+          }
+          function startGame() {
+              sfx.init(); sfx.playBoost();
+              state.running = true; state.paused = false; state.score = 0; state.runCoinsEarned = 0; state.coinDistanceTimer = 0; state.lastMilestoneStep = 0; state.lastWaterfallStep = 0; state.biomeIndex = 0; state.melonStreak = 0; state.distance = 0; state.baseSpeed = 420; state.currentSpeed = 420; state.difficultyLevel = 1;
+              const ss = (state.upgrades.tubeArmor || 0) * 4.0; state.magnetTimer = 0; state.entities = []; state.particles = []; state.ripples = []; state.floatingTexts = []; state.spawnTimer = 0.45; state.screenShake = 0;
+              applyEquippedCosmetics(); resizeCanvas();
+              state.hippo.x = state.twoPlayerMode ? state.width * 0.36 : state.width * 0.5; state.hippo.vx = 0; state.hippo.z = 0; state.hippo.vz = 0; state.hippo.spin = 0; state.hippo.hearts = 3; state.hippo.alive = true; state.hippo.boostTimer = 0; state.hippo.shieldTimer = ss; state.hippo.survivalDist = 0; state.hippo.melons = 0; state.hippo.tricks = 0;
+              state.hippo2.x = state.width * 0.64; state.hippo2.vx = 0; state.hippo2.z = 0; state.hippo2.vz = 0; state.hippo2.spin = 0; state.hippo2.hearts = state.twoPlayerMode ? 3 : 0; state.hippo2.alive = state.twoPlayerMode; state.hippo2.boostTimer = 0; state.hippo2.shieldTimer = state.twoPlayerMode ? ss : 0; state.hippo2.survivalDist = 0; state.hippo2.melons = 0; state.hippo2.tricks = 0;
+              document.getElementById('modal-start').classList.add('hidden'); document.getElementById('modal-gameover').classList.add('hidden'); updateHUD();
+          }
+          function spawnEntity() {
+              const minX = state.bankWidth + 36, maxX = state.width - state.bankWidth - 36, x = minX + Math.random() * Math.max(40, maxX - minX), r = Math.random();
+              let type = 'thorn', radius = 22, vx = 0;
+              if (r < 0.24) { type = 'melon'; radius = 18; } else if (r < 0.37) { type = 'ramp'; radius = 25; } else if (r < 0.47) { type = 'boost'; radius = 24; }
+              else if (r < 0.53) { type = Math.random() < 0.5 ? 'shield' : 'magnet'; radius = 20; } else if (r < 0.65) type = 'thorn'; else if (r < 0.75) { type = 'rock'; radius = 23; }
+              else if (r < 0.84) { type = 'croc'; radius = 24; vx = (Math.random() < 0.5 ? -1 : 1) * (95 + Math.min(180, state.distance * 0.08)); }
+              else if (r < 0.91) { type = 'whirlpool'; radius = 36; } else if (r < 0.96) { type = 'rolling_log'; radius = 22; vx = (Math.random() < 0.5 ? -1 : 1) * (115 + Math.min(160, state.distance * 0.06)); }
+              else { type = 'piranha'; radius = 20; }
+              state.entities.push({ type, x, y: -45, vx, radius, phase: Math.random() * Math.PI * 2, collected: false });
+          }
+          function updatePlayer(p, l, r, t, s) {
+              if (!p.alive) return;
+              if (p.boostTimer > 0) p.boostTimer = Math.max(0, p.boostTimer - s);
+              if (p.shieldTimer > 0) p.shieldTimer = Math.max(0, p.shieldTimer - s);
+              const maxS = 680, acc = 8200;
+              if (l && !r) p.vx = Math.max(-maxS, p.vx - acc * s); else if (r && !l) p.vx = Math.min(maxS, p.vx + acc * s); else if (!t) p.vx *= Math.pow(0.000001, s);
+              p.x = Math.max(state.bankWidth + 28, Math.min(state.width - state.bankWidth - 28, p.x + p.vx * s)); p.tilt = (p.vx / maxS) * 0.32;
+              if (p.z > 0 || p.vz > 0) { p.z += p.vz * s; p.vz -= 1220 * s; if (p.isRampJump) p.spin += Math.PI * 3.2 * s; if (p.z <= 0) { p.z = 0; p.vz = 0; p.spin = 0; p.isRampJump = false; sfx.playSplash(); spawnWaterSplash(p.x, p.y + 14, 14); } }
+              else if (Math.random() < 0.4) state.ripples.push({ x: p.x + (Math.random() - 0.5) * 24, y: p.y + 16, radius: 8, life: 0.45 });
+          }
+          function update(dt) {
+              if (!state.running || state.paused) return;
+              const step = Math.min(dt, 0.05); state.time += step;
+              state.baseSpeed = Math.min(920, 420 + state.distance * 0.28);
+              const anyB = state.hippo.boostTimer > 0 || state.hippo2.boostTimer > 0;
+              state.currentSpeed = anyB ? state.baseSpeed * 1.55 : state.currentSpeed + (state.baseSpeed - state.currentSpeed) * 7 * step;
+              if (state.magnetTimer > 0) state.magnetTimer = Math.max(0, state.magnetTimer - step);
+              state.distance += (state.currentSpeed * step) / 16;
+              if (state.hippo.alive) state.hippo.survivalDist = state.distance;
+              if (state.hippo2.alive) state.hippo2.survivalDist = state.distance;
+              state.score += (state.currentSpeed * step) * 0.09;
+              state.waterScroll = (state.waterScroll + state.currentSpeed * step) % 80;
+              const wStep = Math.floor(state.distance / 500);
+              if (wStep > state.lastWaterfallStep) { state.lastWaterfallStep = wStep; state.biomeIndex = wStep % BIOMES.length; sfx.playJump(true); state.score += 300; awardCoins(25); spawnFloatingText(state.width * 0.5, state.height * 0.35, `BIOME: ${BIOMES[state.biomeIndex].name}!`, '#38bdf8'); }
+              updatePlayer(state.hippo, state.keys.p1Left, state.keys.p1Right, Boolean(touchStartX), step);
+              if (state.twoPlayerMode) updatePlayer(state.hippo2, state.keys.p2Left, state.keys.p2Right, false, step);
+              state.trees.forEach(t => { t.y += state.currentSpeed * step; if (t.y > state.height + 50) t.y = -50; });
+              state.spawnTimer -= step; if (state.spawnTimer <= 0) { spawnEntity(); state.spawnTimer = Math.max(0.28, (0.45 + Math.random() * 0.4) * (420 / state.currentSpeed)); }
+              const activeP = [state.hippo, state.hippo2].filter(p => p.alive);
+              for (let i = state.entities.length - 1; i >= 0; i--) {
+                  const ent = state.entities[i]; ent.y += state.currentSpeed * step; ent.phase += step * 5;
+                  if (ent.type === 'croc' || ent.type === 'rolling_log') { ent.x += ent.vx * step; if (ent.x < state.bankWidth + 36 || ent.x > state.width - state.bankWidth - 36) ent.vx *= -1; }
+                  let rem = false;
+                  for (const p of activeP) {
+                      if (ent.collected) break;
+                      const d = Math.hypot(ent.x - p.x, ent.y - p.y);
+                      if (d < ent.radius + p.radius - 4) {
+                          if (ent.type === 'ramp') { ent.collected = true; p.tricks++; triggerHippoJump(p, true); }
+                          else if (ent.type === 'boost') { ent.collected = true; sfx.playBoost(); p.boostTimer = 3.5 + (state.upgrades.turboDuration || 0) * 0.8; state.score += 100; awardCoins(5); rem = true; }
+                          else if (ent.type === 'melon') { ent.collected = true; sfx.playPickup(700); state.melonStreak++; p.melons++; state.score += 50; awardCoins(3); rem = true; }
+                          else if (ent.type === 'shield') { ent.collected = true; p.shieldTimer = 8; rem = true; }
+                          else if (ent.type === 'magnet') { ent.collected = true; state.magnetTimer = 9; rem = true; }
+                          else if (ent.type !== 'whirlpool') {
+                              const cleared = p.z > 24;
+                              if (!cleared) {
+                                  if (p.boostTimer > 0 || p.shieldTimer > 0) { ent.collected = true; p.shieldTimer = 0; state.score += 75; rem = true; }
+                                  else { p.hearts = 0; p.alive = false; sfx.playHurt(); rem = true; }
+                              }
+                          }
+                      }
+                  }
+                  if (!state.hippo.alive && (!state.twoPlayerMode || !state.hippo2.alive)) {
+                      state.running = false;
+                      const fs = Math.floor(state.score); if (fs > state.bestScore) { state.bestScore = fs; localStorage.setItem('hippo_rapids_best', String(fs)); }
+                      document.getElementById('final-score').textContent = fs; document.getElementById('final-dist').textContent = Math.floor(state.distance) + 'm'; document.getElementById('final-coins').textContent = '+' + state.runCoinsEarned; document.getElementById('final-best').textContent = state.bestScore;
+                      document.getElementById('modal-gameover').classList.remove('hidden'); return;
+                  }
+                  if (rem || ent.y > state.height + 70) state.entities.splice(i, 1);
+              }
+              for (let i = state.particles.length - 1; i >= 0; i--) { const p = state.particles[i]; p.x += p.vx * step; p.y += p.vy * step; p.life -= step; if (p.life <= 0) state.particles.splice(i, 1); }
+              for (let i = state.ripples.length - 1; i >= 0; i--) { const r = state.ripples[i]; r.y += state.currentSpeed * 0.65 * step; r.radius += 34 * step; r.life -= step; if (r.life <= 0) state.ripples.splice(i, 1); }
+              for (let i = state.floatingTexts.length - 1; i >= 0; i--) { const f = state.floatingTexts[i]; f.y -= 42 * step; f.life -= step; if (f.life <= 0) state.floatingTexts.splice(i, 1); }
+              updateHUD();
+          }
+          function draw() {
+              const w = state.width, h = state.height, bw = state.bankWidth, b = BIOMES[state.biomeIndex] || BIOMES[0];
+              const wg = ctx.createLinearGradient(bw, 0, w - bw, 0); wg.addColorStop(0, b.waterStops[0]); wg.addColorStop(0.5, b.waterStops[2]); wg.addColorStop(1, b.waterStops[0]);
+              ctx.fillStyle = wg; ctx.fillRect(0, 0, w, h);
+              ctx.fillStyle = b.bankInner; ctx.fillRect(0, 0, bw, h); ctx.fillRect(w - bw, 0, bw, h);
+              state.trees.forEach(t => { const tx = t.isLeft ? t.offsetX + 8 : w - t.offsetX - 8; ctx.fillStyle = `hsl(${t.hue},65%,30%)`; ctx.beginPath(); ctx.arc(tx, t.y, t.size, 0, Math.PI * 2); ctx.fill(); });
+              state.ripples.forEach(r => { ctx.strokeStyle = `rgba(224,242,254,${Math.max(0, r.life * 1.4)})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.ellipse(r.x, r.y, r.radius, r.radius * 0.55, 0, 0, Math.PI * 2); ctx.stroke(); });
+              state.entities.forEach(e => {
+                  ctx.save(); ctx.translate(e.x, e.y);
+                  if (e.type === 'melon') { ctx.fillStyle = '#f43f5e'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill(); }
+                  else if (e.type === 'ramp') { ctx.fillStyle = '#fbbf24'; ctx.fillRect(-20, -14, 40, 28); }
+                  else if (e.type === 'boost') { ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, 0, 16, 0, Math.PI * 2); ctx.fill(); }
+                  else if (e.type === 'croc' || e.type === 'rolling_log') { ctx.fillStyle = e.type === 'croc' ? '#15803d' : '#78350f'; ctx.fillRect(-26, -10, 52, 20); }
+                  else if (e.type === 'shield') { ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); }
+                  else if (e.type === 'magnet') { ctx.fillStyle = '#ec4899'; ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill(); }
+                  else { ctx.fillStyle = '#fb7185'; ctx.beginPath(); ctx.arc(0, 0, 18, 0, Math.PI * 2); ctx.fill(); }
+                  ctx.restore();
+              });
+              [state.hippo, state.hippo2].forEach(h => {
+                  if (!h.alive) return;
+                  ctx.save(); ctx.translate(h.x, h.y - h.z * 0.55); ctx.rotate(h.tilt + h.spin);
+                  ctx.fillStyle = h.colors.rimMid; ctx.beginPath(); ctx.ellipse(0, 4, 30, 21, 0, 0, Math.PI * 2); ctx.fill();
+                  ctx.fillStyle = h.colors.body; ctx.beginPath(); ctx.arc(0, -4, 17, 0, Math.PI * 2); ctx.fill();
+                  ctx.fillStyle = h.colors.snout; ctx.beginPath(); ctx.ellipse(0, -13, 13, 9, 0, 0, Math.PI * 2); ctx.fill();
+                  ctx.restore();
+              });
+              state.particles.forEach(p => { ctx.fillStyle = p.color; ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill(); });
+              state.floatingTexts.forEach(f => { ctx.font = '900 16px Fredoka, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = f.color; ctx.fillText(f.text, f.x, f.y); });
+          }
+          function loop(t) { if (!state.lastTimestamp) state.lastTimestamp = t; const dt = (t - state.lastTimestamp) / 1000; state.lastTimestamp = t; update(dt); draw(); requestAnimationFrame(loop); }
+          function openShop() { document.getElementById('upg-wallet').textContent = state.coins; document.getElementById('modal-upgrades').classList.remove('hidden'); }
+          document.getElementById('mode-1p').addEventListener('click', () => { state.twoPlayerMode = false; resizeCanvas(); });
+          document.getElementById('mode-2p').addEventListener('click', () => { state.twoPlayerMode = true; resizeCanvas(); });
+          document.getElementById('btn-play').addEventListener('click', startGame);
+          document.getElementById('btn-retry').addEventListener('click', startGame);
+          document.getElementById('btn-home').addEventListener('click', () => { state.running = false; document.getElementById('modal-start').classList.remove('hidden'); document.getElementById('modal-gameover').classList.add('hidden'); });
+          document.getElementById('btn-gameover-home').addEventListener('click', () => { state.running = false; document.getElementById('modal-start').classList.remove('hidden'); document.getElementById('modal-gameover').classList.add('hidden'); });
+          document.getElementById('btn-open-upgrades').addEventListener('click', openShop);
+          document.getElementById('btn-start-upgrades').addEventListener('click', openShop);
+          document.getElementById('btn-gameover-upgrades').addEventListener('click', openShop);
+          document.getElementById('btn-close-upgrades').addEventListener('click', () => document.getElementById('modal-upgrades').classList.add('hidden'));
+          document.getElementById('btn-pause').addEventListener('click', () => { state.paused = !state.paused; });
+          document.getElementById('btn-mute').addEventListener('click', () => sfx.toggleMute());
+          window.addEventListener('load', () => { applyEquippedCosmetics(); resizeCanvas(); updateHUD(); requestAnimationFrame(loop); });
+      </script>
+  </body>
+  </html>
+  </template>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const portalHomeView = document.getElementById('portalHomeView');
+      const gamesLibraryView = document.getElementById('gamesLibraryView');
+      const faqTabView = document.getElementById('faqTabView');
+      const gamePlayerModal = document.getElementById('gamePlayerModal');
+      const gameStageWrapper = document.getElementById('gameStageWrapper');
+      const northPoleFrame = document.getElementById('northPoleFrame');
+      const northPoleAppTemplate = document.getElementById('northPoleAppTemplate');
+      const hippoRapidsAppTemplate = document.getElementById('hippoRapidsAppTemplate');
+      const modalGameEmoji = document.getElementById('modalGameEmoji');
+      const modalGameTitle = document.getElementById('modalGameTitle');
+
+      const portalToast = document.getElementById('portalToast');
+      const portalToastIcon = document.getElementById('portalToastIcon');
+      const portalToastText = document.getElementById('portalToastText');
+      let toastTimeout = null;
+      let currentLaunchedGame = null;
+
+      function showPortalToast(text, icon = '✨') {
+        portalToastIcon.textContent = icon;
+        portalToastText.textContent = text;
+        portalToast.classList.remove('opacity-0', 'translate-y-3');
+        portalToast.classList.add('opacity-100', 'translate-y-0');
+        if (toastTimeout) clearTimeout(toastTimeout);
+        toastTimeout = setTimeout(() => {
+          portalToast.classList.add('opacity-0', 'translate-y-3');
+          portalToast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2800);
+      }
+
+      function setActiveNavTab(activeTab) {
+        const navHomeBtn = document.getElementById('navHomeBtn');
+        const navGamesBtn = document.getElementById('navGamesBtn');
+        const navFaqBtn = document.getElementById('navFaqBtn');
+        const baseCls = 'px-3 sm:px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-colors';
+        const inactiveCls = `${baseCls} text-slate-300 hover:text-white hover:bg-slate-800/80`;
+        const activeCls = `${baseCls} text-sky-300 bg-sky-500/15 border border-sky-400/30`;
+
+        navHomeBtn.className = activeTab === 'home' ? activeCls : inactiveCls;
+        navGamesBtn.className = activeTab === 'games' ? activeCls : inactiveCls;
+        navFaqBtn.className = activeTab === 'faq' ? activeCls : inactiveCls;
+      }
+
+      function showHomeView() {
+        closeGamePlayer(false);
+        gamesLibraryView.classList.add('hidden');
+        faqTabView.classList.add('hidden');
+        portalHomeView.classList.remove('hidden');
+        setActiveNavTab('home');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function showGamesLibraryView() {
+        closeGamePlayer(false);
+        portalHomeView.classList.add('hidden');
+        faqTabView.classList.add('hidden');
+        gamesLibraryView.classList.remove('hidden');
+        setActiveNavTab('games');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function showFaqTabView() {
+        closeGamePlayer(false);
+        portalHomeView.classList.add('hidden');
+        gamesLibraryView.classList.add('hidden');
+        faqTabView.classList.remove('hidden');
+        setActiveNavTab('faq');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+
+      function mountActiveGame(gameKey) {
+        currentLaunchedGame = gameKey;
+        if (gameKey === 'hippoRapids') {
+          modalGameEmoji.textContent = '🦛';
+          modalGameTitle.textContent = 'Hippo Rapids: Tub Rush';
+          northPoleFrame.srcdoc = hippoRapidsAppTemplate.innerHTML;
+        } else {
+          modalGameEmoji.textContent = '❄️';
+          modalGameTitle.textContent = 'North Pole — Winter Sports & Holiday Collection';
+          northPoleFrame.srcdoc = northPoleAppTemplate.innerHTML;
+        }
+      }
+
+      function openNorthPoleGame() {
+        gamePlayerModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        mountActiveGame('northPole');
+      }
+
+      function openHippoRapidsGame() {
+        gamePlayerModal.classList.remove('hidden');
+        document.body.style.overflow = 'hidden';
+        mountActiveGame('hippoRapids');
+      }
+
+      function closeGamePlayer(returnToGames = true) {
+        if (document.fullscreenElement) {
+          document.exitFullscreen().catch(() => {});
+        }
+        gamePlayerModal.classList.add('hidden');
+        document.body.style.overflow = '';
+        northPoleFrame.srcdoc = 'about:blank';
+        if (returnToGames) {
+          portalHomeView.classList.add('hidden');
+          faqTabView.classList.add('hidden');
+          gamesLibraryView.classList.remove('hidden');
+          setActiveNavTab('games');
+        }
+      }
+
+      // Navigation & Quick-Launch Handlers
+      document.getElementById('brandHomeBtn').addEventListener('click', showHomeView);
+      document.getElementById('navHomeBtn').addEventListener('click', showHomeView);
+      document.getElementById('navGamesBtn').addEventListener('click', showGamesLibraryView);
+      document.getElementById('navFaqBtn').addEventListener('click', showFaqTabView);
+      document.getElementById('heroPlayNowBtn').addEventListener('click', showGamesLibraryView);
+      document.getElementById('backToHomeFromLibraryBtn').addEventListener('click', showHomeView);
+      document.getElementById('backToHomeFromFaqBtn').addEventListener('click', showHomeView);
+      document.getElementById('launchNorthPoleBtn').addEventListener('click', openNorthPoleGame);
+      document.getElementById('launchHippoRapidsBtn').addEventListener('click', openHippoRapidsGame);
+
+      // Game Player Modal Controls
+      document.getElementById('modalBackToGamesBtn').addEventListener('click', () => closeGamePlayer(true));
+
+      document.getElementById('modalRestartBtn').addEventListener('click', () => {
+        if (!currentLaunchedGame) return;
+        mountActiveGame(currentLaunchedGame);
+        const label = currentLaunchedGame === 'hippoRapids' ? 'Hippo Rapids' : 'North Pole';
+        showPortalToast(`${label} restarted!`, '↻');
+      });
+
+      document.getElementById('modalFullscreenBtn').addEventListener('click', () => {
+        if (!document.fullscreenElement) {
+          gameStageWrapper.requestFullscreen().catch(() => {
+            showPortalToast('Fullscreen blocked by browser settings', '⛶');
+          });
+        } else {
+          document.exitFullscreen().catch(() => {});
+        }
+      });
+
+      // FAQ Accordion
+      document.querySelectorAll('.faq-trigger').forEach((trigger) => {
+        trigger.addEventListener('click', () => {
+          const item = trigger.closest('.faq-item');
+          if (item) item.classList.toggle('open');
+        });
+      });
+
+      // Copy Contact Email
+      document.getElementById('copyContactEmailBtn').addEventListener('click', () => {
+        const email = 'krcasatelli14@gmail.com';
+        const tempInput = document.createElement('input');
+        tempInput.value = email;
+        document.body.appendChild(tempInput);
+        tempInput.select();
+        document.execCommand('copy');
+        document.body.removeChild(tempInput);
+        showPortalToast('Copied krcasatelli14@gmail.com to clipboard!', '📋');
+      });
+
+      setActiveNavTab('home');
+    })();
+  </script>
+</body>
+</html>
